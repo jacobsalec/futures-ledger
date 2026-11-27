@@ -140,6 +140,33 @@ select{width:100%;height:44px;background:var(--bg);color:var(--tx);border:1px so
 .btn{transition:transform .12s,opacity .12s}.btn:active{transform:scale(.98)}
 .nav button,.chip,.seg button{transition:background .15s,color .15s}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+@media (min-width:1000px){
+body{max-width:none;margin:0;padding:32px 48px 56px 264px;min-height:100vh}
+.nav{top:0;right:auto;width:216px;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:6px;border-top:0;border-right:1px solid var(--line);padding:30px 14px}
+.nav::before{content:"Futures Ledger";font-size:18px;font-weight:650;letter-spacing:-.01em;color:var(--tx);padding:2px 14px 22px}
+.nav button{flex:none;max-width:none;text-align:left;padding:12px 14px;font-size:15px;border-radius:12px;cursor:pointer}
+.nav button:hover{background:var(--card);color:var(--tx)}
+#app{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:28px;align-items:start}
+#app[data-t=log]{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+#app[data-t=stats]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#app[data-t=settings],#app[data-t=settings]>*{max-width:640px}
+#app>*{grid-column:1/-1}
+#app>.dcol.a{grid-column:1}#app>.dcol.b{grid-column:2}#app[data-t=log]>.dcol.a{position:sticky;top:24px}
+#app>.dcol>*:last-child{margin-bottom:0}
+h1{font-size:30px}
+.big{font-size:44px}
+.sheet{align-items:center;padding:24px}
+.pane{max-width:680px;max-height:90vh;border-radius:22px;padding-bottom:24px}
+#toast{left:264px;right:48px;bottom:28px;max-width:520px;margin:0}
+.btn,.chip,.cd,.item,.x,.editbtn,.seg button{cursor:pointer}
+.btn:hover{filter:brightness(1.08)}.btn.alt:hover{filter:none;border-color:var(--mut)}
+.chip:hover{border-color:var(--mut);color:var(--tx)}.chip.on:hover{color:var(--btntx,#fff)}
+.cd:hover{filter:brightness(1.25);border-color:var(--mut)}.cd.off:hover{filter:none;border-color:var(--line)}
+.item:hover{background:rgba(127,127,127,.07)}
+.x:hover{color:var(--tx)}
+.card svg{max-height:360px}
+}
 </style>
 </head>
 <body class="boot">
@@ -215,6 +242,19 @@ const inMode=e=>(e.mode||'pa')===(S.mode||'pa'),evc=()=>S.mode==='eval'?' ev':S.
 function modeSwitch(){const m=S.mode||'pa';return `<div class="seg msw">${MODES.map(k=>`<button data-mode="${k}" class="${m==k?modeOn(k):''}">${modeName(k)}</button>`).join('')}</div>`}
 function renderNav(){$('#nav').innerHTML=[['home','Today'],['log','Journal'],['stats','Stats'],['pay','Payouts'],['tax','Tax']].map(([k,l])=>`<button data-tab="${k}" class="${tab==k?'on':''}">${l}</button>`).join('')}
 function fadeApp(){const a=$('#app');a.classList.remove('fade');void a.offsetWidth;a.classList.add('fade')}
+function deskLayout(){
+  const app=$('#app');app.dataset.t=tab;
+  if(!matchMedia('(min-width:1000px)').matches||tab=='settings')return;
+  const k=[...app.children];if(k.length<4)return;
+  let cut;const ixStack=k.findIndex((c,i)=>i>1&&c.classList.contains('stack'));
+  if(tab=='home'){cut=k.findIndex((c,i)=>i>1&&c.tagName=='DIV'&&c.style.height=='14px');if(cut<0)cut=k.length}
+  else if(tab=='pay'||tab=='tax'){cut=ixStack<0?3:ixStack+1}
+  else cut=3;
+  const A=document.createElement('div'),B=document.createElement('div');A.className='dcol a';B.className='dcol b';
+  k.slice(2,cut).forEach(c=>A.appendChild(c));k.slice(cut).forEach(c=>B.appendChild(c));
+  if(A.children.length)app.appendChild(A);if(B.children.length)app.appendChild(B);
+}
+(function(){const q=matchMedia('(min-width:1000px)');const f=()=>{if(typeof render=='function')render()};q.addEventListener?q.addEventListener('change',f):q.addListener(f)})();
 function render(){
   const EA=[...S.entries].sort((a,b)=>b.date.localeCompare(a.date)),E=EA.filter(inMode),t=today(),ym=t.slice(0,7),y=t.slice(0,4);
   const net=p=>sum(E.filter(e=>e.date.startsWith(p)),'net');
@@ -232,7 +272,7 @@ function render(){
   }else if(tab=='settings')h=settingsHTML();
   else if(tab=='pay')h=payHTML();
   else h=taxHTML(EA,y);
-  $('#app').innerHTML=h;if(tab=='tax'||tab=='stats')rcalc();if(tab!=='settings')refreshFx();rollAll();fitDual();setTimeout(fitDual,300);setTimeout(fitDual,900);
+  $('#app').innerHTML=h;deskLayout();if(tab=='tax'||tab=='stats')rcalc();if(tab!=='settings')refreshFx();rollAll();fitDual();setTimeout(fitDual,300);setTimeout(fitDual,900);
 }
 function row(e){return `<div class="item row" data-edit="${e.id}"><div><b>${fd(e.date,{weekday:'short',month:'short',day:'numeric'})}</b><div class="sub" style="margin:0">${n(e.accounts)>1?'×'+n(e.accounts)+' accounts ('+money(perAcct(e,'net'),1)+' each) · ':''}${n(e.micros)} micro${n(e.micros)==1?'':'s'} · fees ${money(n(e.fees))}${wlTxt(e)}${(e.tags||[]).length?' · '+esc(e.tags.join(', ')):''}${(e.imgs||[]).length?' · 📷'+e.imgs.length:''}</div></div><div style="text-align:right;flex:none"><b class="${cls(n(e.net))}">${money(n(e.net),1)}</b>${cadLine(n(e.net),1,cls(n(e.net)))}</div></div>`}
 
