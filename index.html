@@ -453,7 +453,8 @@ function view(){
   const o=draft;if(!o)return;
   const r=(a,v,c)=>`<div class="row item" style="cursor:default"><span>${a}</span><b class="${c||''}">${v}</b></div>`;
   const tr=(o.trades||[]).filter(t=>t.symbol||n(t.qty)),pen='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>';
-  $('#pane').innerHTML=`<div class="row"><b style="font-size:19px">${fd(o.date,{weekday:'short',month:'short',day:'numeric',year:'numeric'})}</b><div class="row" style="gap:2px"><button class="editbtn" data-act="editday">${pen} Edit</button><button class="x" data-act="close">✕</button></div></div>
+  const multi=o.id&&(HOLI(o.date)||S.entries.filter(v=>v.date==o.date&&inMode(v)).length>1);
+  $('#pane').innerHTML=`${multi?`<div style="margin:0 0 8px"><button class="editbtn" data-act="backlist" data-date="${esc(o.date)}">‹ All entries</button></div>`:''}<div class="row"><b style="font-size:19px">${fd(o.date,{weekday:'short',month:'short',day:'numeric',year:'numeric'})}</b><div class="row" style="gap:2px"><button class="editbtn" data-act="editday">${pen} Edit</button><button class="x" data-act="close">✕</button></div></div>
   <div style="text-align:center;padding:14px 0 8px"><div class="lbl">Net P&amp;L</div><div class="big ${cls(n(o.net))}">${money(n(o.net),1)}</div>${cadLine(n(o.net),1,cls(n(o.net)))}${n(o.accounts)>1?`<div class="${cls(perAcct(o,'net'))}" style="font-size:15px;font-weight:600;margin-top:2px">${money(perAcct(o,'net'),1)} per account <span style="color:var(--mut);font-weight:400">× ${n(o.accounts)} accounts</span></div>`:''}${wlLine(o)?`<div class="sub" style="margin:8px 0 0">${wlLine(o)}</div>`:''}</div>
   <div class="card">${r('Account',modeName(o.mode||'pa'))}${n(o.accounts)>1?r('Accounts traded',n(o.accounts)):''}${r('Gross P&amp;L',money(n(o.gross),1),cls(n(o.gross)))}${r('Fees &amp; commissions',money(n(o.fees)))}${r('Micros traded',n(o.micros)+(n(o.accounts)>1?' ('+(+(n(o.micros)/n(o.accounts)).toFixed(4))+' × '+n(o.accounts)+' accounts)':''))}</div>
   ${n(o.accounts)>1?`<div class="card"><div class="lbl" style="margin-bottom:4px">Per account (one of ${n(o.accounts)})</div>${r('Net P&amp;L',money(perAcct(o,'net'),1),cls(perAcct(o,'net')))}${r('Gross P&amp;L',money(perAcct(o,'gross'),1),cls(perAcct(o,'gross')))}${r('Fees &amp; commissions',money(perAcct(o,'fees')))}${r('Micros traded',perAcct(o,'micros'))}</div>`:''}
@@ -1163,6 +1164,7 @@ document.addEventListener('click',e=>{
     if(!u||!f){$('#w-msg').className='msg err';$('#w-msg').textContent='Enter the amount and an exchange rate first.';return}
     const cad=+(u*f).toFixed(2);delete wd._c;Object.assign(wd,{usd:u,fx:f,cad,pct:S.taxPct,setUsd:+(u*S.taxPct/100).toFixed(2),setCad:+(cad*S.taxPct/100).toFixed(2)});S.fx=f;
     if(wd.id)S.withdrawals=S.withdrawals.map(v=>v.id==wd.id?wd:v);else{wd.id=Date.now().toString(36);S.withdrawals.push(wd)}save();closeSheet();render()}
+  else if(a=='backlist'){draft=null;status='';if(HOLI(D.date))holidayView(D.date);else dayList(D.date)}
   else if(a=='symp'){symP=D.p;const y=getSc();render();setSc(y)}
   else if(a=='goalset'){const v=n(($('#g-in')||{}).value);
     if(S.mode=='eval'){const A=S.evAccts||(S.evAccts=[]),aid=D.aid,nm=(($('#ga-name')||{}).value||'').trim();
