@@ -62,6 +62,13 @@ label{display:block;color:var(--mut);font-size:12px;margin:10px 0 4px}
 .cg{display:grid;grid-template-columns:repeat(7,1fr) 1.25fr;gap:4px}.cw{aspect-ratio:auto;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;color:var(--mut);background:var(--bg);border:1px dashed var(--line)}.cw b{font-size:10.5px;font-weight:600}.cw.up b{color:var(--up)}.cw.dn b{color:var(--dn)}
 .cd{aspect-ratio:1;border-radius:10px;border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;cursor:pointer}
 .cd small{font-size:9px;color:var(--mut)}
+.dgrp{border-top:1px solid var(--line)}.dgrp:first-child{border-top:0}.dhead{cursor:pointer}
+.dcnt{display:inline-block;font-weight:500;font-size:11.5px;color:var(--mut);border:1px solid var(--line);border-radius:10px;padding:1px 8px;margin-left:6px;vertical-align:1px}
+.chev{flex:none;color:var(--mut);transition:transform .32s cubic-bezier(.2,.8,.2,1)}.dgrp.open .chev{transform:rotate(180deg)}
+.dbody{display:grid;grid-template-rows:0fr;transition:grid-template-rows .34s cubic-bezier(.2,.8,.2,1)}.dgrp.open .dbody{grid-template-rows:1fr}.dbody>div{overflow:hidden;min-height:0}
+.dlist{margin:0 0 12px 6px;padding-left:14px;border-left:2px solid var(--line)}.dlist .item{padding:11px 0;opacity:0;transform:translateY(-6px);transition:opacity .25s ease,transform .25s ease}.dlist .item:first-child{border-top:0}
+.dgrp.open .dlist .item{opacity:1;transform:none}.dgrp.open .dlist .item:nth-child(2){transition-delay:.05s}.dgrp.open .dlist .item:nth-child(3){transition-delay:.1s}.dgrp.open .dlist .item:nth-child(n+4){transition-delay:.15s}
+.dlist .item b{font-size:15px}.dlist .tm{color:var(--mut);font-weight:500;font-size:13px}
 .cg5{grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.3fr);gap:5px}
 .cg5 .cd{font-size:16px;font-weight:600;aspect-ratio:1/1.05}.cg5 .cd small{font-size:11px;font-weight:600;color:var(--tx);opacity:.8;margin-top:2px}
 .cg5 .cw{cursor:pointer;gap:2px;padding:4px 2px;font-size:10.5px}.cg5 .cw b{font-size:11.5px}
@@ -279,8 +286,8 @@ function render(){
     <div class="grid"><div class="card${evc()}"><div class="lbl">This month</div><div class="mid ${cls(net(ym))}">${odo('month',money(net(ym),1))}</div>${cadLine(net(ym),1,cls(net(ym)))}</div>
     <div class="card${evc()}"><div class="lbl">This year</div><div class="mid ${cls(net(y))}">${odo('year',money(net(y),1))}</div>${cadLine(net(y),1,cls(net(y)))}</div></div>${goalHTML(E)}${fxNote()}
     <div style="height:14px"></div><div class="stack"><button class="btn blue" data-act="manual">Add Trade</button><button class="btn out" data-act="scan">Read from screenshot</button><button class="btn alt" data-act="exp">Add expense</button></div>
-    ${E.length?`<div class="lbl" style="margin:18px 0 6px">Recent</div><div class="card">${E.slice(0,4).map(row).join('')}</div>`:''}`;
-  }else if(tab=='log'){h=`${hdr('Journal',1)}<div class="sub">${E.length} logged day${E.length==1?'':'s'}. Tap a date to add or edit.</div>`+calHTML(E)+(()=>{const p=cal.getFullYear()+'-'+pad(cal.getMonth()+1),M=E.filter(e=>e.date.startsWith(p)).sort((a,b)=>b.date.localeCompare(a.date));return `<div class="lbl" style="margin:14px 0 6px">${cal.toLocaleDateString(undefined,{month:'long',year:'numeric'})} logs, newest first</div>`+(M.length?`<div class="card">${M.map(row).join('')}</div>`:'<div class="empty">No days logged this month.</div>')})();
+    ${E.length?`<div class="lbl" style="margin:18px 0 6px">Recent</div><div class="card">${(()=>{const ds=[...new Set(E.map(e=>e.date))].slice(0,4);return dayRows(E.filter(e=>ds.includes(e.date)))})()}</div>`:''}`;
+  }else if(tab=='log'){h=`${hdr('Journal',1)}<div class="sub">${E.length} logged day${E.length==1?'':'s'}. Tap a date to add or edit.</div>`+calHTML(E)+(()=>{const p=cal.getFullYear()+'-'+pad(cal.getMonth()+1),M=E.filter(e=>e.date.startsWith(p)).sort((a,b)=>b.date.localeCompare(a.date));return `<div class="lbl" style="margin:14px 0 6px">${cal.toLocaleDateString(undefined,{month:'long',year:'numeric'})} logs, newest first</div>`+(M.length?`<div class="card">${dayRows(M)}</div>`:'<div class="empty">No days logged this month.</div>')})();
   }else if(tab=='stats'){h=`${hdr('Stats',1)}<div class="sub">${modeName(S.mode)} account · all logged days</div>`+statsHTML(E)+reconHTML();
   }else if(tab=='settings')h=settingsHTML();
   else if(tab=='pay')h=payHTML();
@@ -289,6 +296,19 @@ function render(){
 }
 function row(e){return `<div class="item row" data-edit="${e.id}"><div><b>${fd(e.date,{weekday:'short',month:'short',day:'numeric'})}</b><div class="sub" style="margin:0">${n(e.accounts)>1?'×'+n(e.accounts)+' accounts ('+money(perAcct(e,'net'),1)+' each) · ':''}${n(e.micros)} micro${n(e.micros)==1?'':'s'} · fees ${money(n(e.fees))}${wlTxt(e)}${(e.tags||[]).length?' · '+esc(e.tags.join(', ')):''}${(e.imgs||[]).length?' · 📷'+e.imgs.length:''}</div></div><div style="text-align:right;flex:none"><b class="${cls(n(e.net))}">${money(n(e.net),1)}</b>${cadLine(n(e.net),1,cls(n(e.net)))}</div></div>`}
 
+let openDays=new Set();
+const tradeCount=X=>X.reduce((a,e)=>a+Math.max(1,wlOf(e).t),0);
+function dayRows(L){
+  const by=new Map();L.forEach(e=>{if(!by.has(e.date))by.set(e.date,[]);by.get(e.date).push(e)});
+  return [...by.entries()].map(([d,X])=>X.length==1?row(X[0]):dayGroup(d,X)).join('');
+}
+function entryTitle(e,i){const T=(e.trades||[]).filter(t=>t.symbol);return T.length?T.map(t=>esc(String(t.symbol).toUpperCase())+' '+esc(t.side||'Long')).join(', '):'Entry '+(i+1)}
+function dayGroup(d,X){
+  X=[...X].sort((a,b)=>String(((a.trades||[])[0]||{}).entryTime||'').localeCompare(String(((b.trades||[])[0]||{}).entryTime||''))||String(a.id).localeCompare(String(b.id)));
+  const t=sum(X,'net'),m=+sum(X,'micros').toFixed(4),f=sum(X,'fees'),c=X.reduce((a,e)=>{const w=wlOf(e);a.w+=w.w;a.l+=w.l;return a},{w:0,l:0}),im=X.reduce((a,e)=>a+(e.imgs||[]).length,0),tags=[...new Set(X.flatMap(e=>e.tags||[]))],k=tradeCount(X);
+  const sub=(e,i)=>{const tm=((e.trades||[])[0]||{}).entryTime;return `<div class="item row" data-edit="${e.id}"><div><b>${entryTitle(e,i)}</b>${tm?` <span class="tm">${esc(String(tm).slice(0,5))}</span>`:''}<div class="sub" style="margin:0">${n(e.accounts)>1?'×'+n(e.accounts)+' accounts · ':''}${n(e.micros)} micro${n(e.micros)==1?'':'s'} · fees ${money(n(e.fees))}${wlTxt(e)}${(e.tags||[]).length?' · '+esc(e.tags.join(', ')):''}${e.notes?' · ✎ notes':''}${(e.imgs||[]).length?' · 📷'+e.imgs.length:''}</div></div><div style="text-align:right;flex:none"><b class="${cls(n(e.net))}">${money(n(e.net),1)}</b>${cadLine(n(e.net),1,cls(n(e.net)))}</div></div>`};
+  return `<div class="dgrp${openDays.has(d)?' open':''}"><div class="item row dhead" data-dtog="${d}" role="button" aria-expanded="${openDays.has(d)}"><div><b>${fd(d,{weekday:'short',month:'short',day:'numeric'})}</b><span class="dcnt">${k} trade${k==1?'':'s'}</span><div class="sub" style="margin:0">${m} micro${m==1?'':'s'} · fees ${money(f)}${c.w||c.l?' · '+c.w+'W '+c.l+'L':''}${tags.length?' · '+esc(tags.join(', ')):''}${im?' · 📷'+im:''}</div></div><div class="row" style="gap:10px;flex:none"><div style="text-align:right"><b class="${cls(t)}">${money(t,1)}</b>${cadLine(t,1,cls(t))}</div><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div></div><div class="dbody"><div><div class="dlist">${X.map(sub).join('')}</div></div></div></div>`;
+}
 function cfmt(v){
   const a=Math.abs(v),sg=v<0?'−':'',r=Math.round(a);
   if(r<1000)return sg+'$'+r;
@@ -1201,9 +1221,10 @@ function csv(){
 function xcsv(){const rows=[['Date','Category','Amount','Note']];[...S.expenses].sort((a,b)=>a.date.localeCompare(b.date)).forEach(x=>rows.push([x.date,x.cat,x.amount,x.note||'']));dlf('netted-expenses.csv',rows.map(r=>r.map(q).join(',')).join('\n'),'text/csv')}
 
 document.addEventListener('click',e=>{
-  const g=e.target.closest('[data-tab],[data-act],[data-edit],[data-del],[data-side],[data-tag],[data-cat],[data-day],[data-cal],[data-xedit],[data-wedit],[data-basis],[data-wk],[data-mode],[data-emode],[data-pref],[data-acc],[data-rmimg],[data-viewimg],[data-res],[data-inc],[data-wrev],[data-rrate]');if(!g)return;
+  const g=e.target.closest('[data-tab],[data-act],[data-edit],[data-del],[data-side],[data-tag],[data-cat],[data-day],[data-cal],[data-xedit],[data-wedit],[data-basis],[data-wk],[data-mode],[data-emode],[data-pref],[data-acc],[data-rmimg],[data-viewimg],[data-res],[data-inc],[data-wrev],[data-rrate],[data-dtog]');if(!g)return;
   const D=g.dataset;
   if(D.tab){if(D.tab==tab){setSc(0);return}evUndo=null;tab=D.tab;renderNav();const a=$('#app');a.classList.add('out');setTimeout(()=>{render();a.classList.remove('out');fadeApp();setSc(0)},110);return}
+  if(D.dtog){const gp=g.parentNode,op=!gp.classList.contains('open');gp.classList.toggle('open',op);g.setAttribute('aria-expanded',op);if(op)openDays.add(D.dtog);else openDays.delete(D.dtog);return}
   if(D.wrev){rvk=D.wrev;rvRate=((S.reviews||{})[rvk]||{}).rate||0;draft=null;status='';openSheet();paintRev();stag();return}
   if(D.rrate){rvRate=rvRate==+D.rrate?0:+D.rrate;[...g.parentNode.children].forEach(x=>x.classList.toggle('on',+x.dataset.rrate==rvRate));return}
   if(D.inc){if(incSel.has(D.inc))incSel.delete(D.inc);else incSel.add(D.inc);paintInc();return}
