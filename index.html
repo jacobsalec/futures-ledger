@@ -61,7 +61,13 @@ label{display:block;color:var(--mut);font-size:12px;margin:10px 0 4px}
 .empty{text-align:center;color:var(--mut);padding:36px 8px}
 .cg{display:grid;grid-template-columns:repeat(7,1fr) 1.25fr;gap:4px}.cw{aspect-ratio:auto;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;color:var(--mut);background:var(--bg);border:1px dashed var(--line)}.cw b{font-size:10.5px;font-weight:600}.cw.up b{color:var(--up)}.cw.dn b{color:var(--dn)}
 .cd{aspect-ratio:1;border-radius:10px;border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;cursor:pointer}
-.cd small{font-size:9px;color:var(--mut)}.cd.pick{background:var(--blu);border-color:var(--blu);color:var(--btntx,#fff)}.cd.pick small{color:var(--btntx,#fff)}.cd.off{opacity:.3;cursor:default}
+.cd small{font-size:9px;color:var(--mut)}
+.cg5{grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.3fr);gap:5px}
+.cg5 .cd{font-size:16px;font-weight:600;aspect-ratio:1/1.05}.cg5 .cd small{font-size:11px;font-weight:600;color:var(--tx);opacity:.8;margin-top:2px}
+.cg5 .cw{cursor:pointer;gap:2px;padding:4px 2px;font-size:10.5px}.cg5 .cw b{font-size:11.5px}
+.cw .rv{font-style:normal;font-size:10px;font-weight:600;color:var(--blu);white-space:nowrap}.cw .rv.on{color:var(--up)}
+.rate{display:flex;gap:6px}.rate button{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--mut);font:inherit;font-weight:600}.rate button.on{background:var(--blu);border-color:var(--blu);color:var(--btntx,#fff)}
+.rvq{font-size:13px;color:var(--mut);margin:-2px 0 6px}.cd.pick{background:var(--blu);border-color:var(--blu);color:var(--btntx,#fff)}.cd.pick small{color:var(--btntx,#fff)}.cd.off{opacity:.3;cursor:default}
 .cd.up{background:var(--upbg,rgba(70,160,100,.3))}.cd.dn{background:var(--dnbg,rgba(210,90,70,.3))}.cd.td{outline:1.5px solid var(--blu)}
 @keyframes fi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes fo{from{opacity:0}to{opacity:1}}
@@ -169,7 +175,7 @@ h1{font-size:30px}
 .btn,.chip,.cd,.item,.x,.editbtn,.seg button{cursor:pointer}
 .btn:hover{filter:brightness(1.08)}.btn.alt:hover{filter:none;border-color:var(--mut)}
 .chip:hover{border-color:var(--mut);color:var(--tx)}.chip.on:hover{color:var(--btntx,#fff)}
-.cd:hover{filter:brightness(1.25);border-color:var(--mut)}.cd.off:hover{filter:none;border-color:var(--line)}
+.cd:hover{filter:brightness(1.25);border-color:var(--mut)}.cg5 .cw:hover{border-color:var(--blu)}.cg5 .cd{font-size:20px}.cg5 .cd small{font-size:13px}.cg5 .cw{font-size:13px}.cg5 .cw b{font-size:15px}.cw .rv{font-size:12.5px}.rate button{cursor:pointer}.cd.off:hover{filter:none;border-color:var(--line)}
 .item:hover{background:rgba(127,127,127,.07)}
 .x:hover{color:var(--tx)}
 .card svg{max-height:360px}
@@ -290,15 +296,45 @@ function cfmt(v){
   return sg+'$'+(a>=999500?t(a/1e6,'M'):t(a/1e3,'k'));
 }
 function calHTML(E){
-  const y=cal.getFullYear(),m=cal.getMonth(),first=new Date(y,m,1).getDay(),dim=new Date(y,m+1,0).getDate(),p=y+'-'+pad(m+1),by={};
+  const y=cal.getFullYear(),m=cal.getMonth(),dim=new Date(y,m+1,0).getDate(),p=y+'-'+pad(m+1),last=p+'-'+pad(dim),by={};
   E.forEach(e=>{if(e.date.startsWith(p))by[e.date]=(by[e.date]||0)+n(e.net)});
-  const wkT=(from,to)=>{let t=0,has=false;for(let d=from;d<=to;d++){const v=by[p+'-'+pad(d)];if(v!==undefined){t+=v;has=true}}return has?t:undefined},wkCell=(t,lab)=>`<div class="cw ${t===undefined?'':t>0?'up':t<0?'dn':''}"><span>${lab}</span>${t===undefined?'':`<b>${cfmt(t)}</b>`}</div>`;
-  let c='',col=0,ws=1;for(let i=0;i<first;i++){c+='<div></div>';col++}
-  let wn=0;
-  for(let d=1;d<=dim;d++){const k=p+'-'+pad(d),v=by[k];c+=`<div class="cd ${v===undefined?'':v>0?'up':v<0?'dn':''}${k==today()?' td':''}${HC(k)}" data-day="${k}">${d}${v===undefined?'':`<small>${cfmt(v)}</small>`}</div>`;col++;
-    if(col==7||d==dim){for(let j=col;j<7&&col<7;j++){c+='<div></div>'}wn++;c+=wkCell(wkT(ws,d),'Wk '+wn);col=0;ws=d+1}}
+  let c='',wn=0,ws=monOf(new Date(y,m,1));
+  while(ymd(ws)<=last){
+    const days=[...Array(7)].map((_,i)=>new Date(ws.getFullYear(),ws.getMonth(),ws.getDate()+i)),inM=days.filter(d=>d.getMonth()==m);
+    const vals=inM.map(d=>by[ymd(d)]).filter(v=>v!==undefined);
+    if(days.slice(0,5).some(d=>d.getMonth()==m)||vals.length){
+      wn++;
+      days.slice(0,5).forEach(d=>{if(d.getMonth()!=m){c+='<div></div>';return}const k=ymd(d),v=by[k];c+=`<div class="cd ${v===undefined?'':v>0?'up':v<0?'dn':''}${k==today()?' td':''}${HC(k)}" data-day="${k}">${d.getDate()}${v===undefined?'':`<small>${cfmt(v)}</small>`}</div>`});
+      const t=vals.length?vals.reduce((a,b)=>a+b,0):undefined,wk=ymd(ws),has=revHas(wk);
+      c+=`<div class="cw ${t===undefined?'':t>0?'up':t<0?'dn':''}" data-wrev="${wk}" role="button" aria-label="Week ${wn} review"><span>Wk ${wn}</span>${t===undefined?'':`<b>${cfmt(t)}</b>`}<i class="rv${has?' on':''}">${has?'✓ Review':'+ Review'}</i></div>`;
+    }
+    ws=new Date(ws.getFullYear(),ws.getMonth(),ws.getDate()+7);
+  }
   const mt=Object.values(by).reduce((a,b)=>a+b,0);
-  return `<div class="card${evc()}"><div class="row"><button class="x" data-cal="-1">‹</button><b>${cal.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><button class="x" data-cal="1">›</button></div><div class="row" style="margin:4px 0 10px"><span class="lbl">Month net</span><div style="text-align:right"><b class="${cls(mt)}">${odo('mnet',money(mt,1))}</b>${cadLine(mt,1,cls(mt))}</div></div><div class="cg${evc()}">${'SMTWTFS'.split('').map(x=>`<div class="lbl" style="text-align:center">${x}</div>`).join('')}<div class="lbl" style="text-align:center">Wk</div>${c}</div><div class="msg" style="margin:10px 0 0;font-size:12px">Right column: weekly total. Purple outline: US market holiday (solid = closed, dashed = early close, dotted = banks only). Tap it for details.</div></div>`;
+  return `<div class="card${evc()}"><div class="row"><button class="x" data-cal="-1">‹</button><b>${cal.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><button class="x" data-cal="1">›</button></div><div class="row" style="margin:4px 0 10px"><span class="lbl">Month net</span><div style="text-align:right"><b class="${cls(mt)}">${odo('mnet',money(mt,1))}</b>${cadLine(mt,1,cls(mt))}</div></div><div class="cg cg5${evc()}">${'MTWTF'.split('').map(x=>`<div class="lbl" style="text-align:center">${x}</div>`).join('')}<div class="lbl" style="text-align:center">Week</div>${c}</div><div class="msg" style="margin:10px 0 0;font-size:12px">Right column: weekly total. Tap it to write that week's review. Weekend trades still count in the weekly total. Purple outline: US market holiday (solid = closed, dashed = early close, dotted = banks only).</div></div>`;
+}
+/* ---------- weekly review ---------- */
+let rvk=null,rvRate=0;
+const revHas=k=>{const r=(S.reviews||{})[k];return !!(r&&(r.rate||['well','imp','focus'].some(f=>String(r[f]||'').trim())))};
+function paintRev(){
+  const ws=new Date(rvk+'T12:00'),we=new Date(ws.getFullYear(),ws.getMonth(),ws.getDate()+6),a=rvk,b=ymd(we),o={month:'short',day:'numeric'};
+  const X=S.entries.filter(e=>inMode(e)&&e.date>=a&&e.date<=b),net=sum(X,'net'),G={};X.forEach(e=>{G[e.date]=(G[e.date]||0)+n(e.net)});
+  const dv=Object.values(G),gd=dv.filter(v=>v>0).length,rd=dv.filter(v=>v<0).length,c=X.reduce((t,e)=>{const w=wlOf(e);t.w+=w.w;t.l+=w.l;return t},{w:0,l:0});
+  const tg={};X.forEach(e=>(e.tags||[]).forEach(t=>{tg[t]=(tg[t]||0)+1}));const tags=Object.entries(tg).sort((x,y)=>y[1]-x[1]);
+  const R=(S.reviews||{})[rvk]||{},prev=(S.reviews||{})[ymd(new Date(ws.getFullYear(),ws.getMonth(),ws.getDate()-7))];
+  const tl=(l,v,k)=>`<div class="tile"><div class="lbl">${l}</div><div class="${k||''}" style="font-size:15px;font-weight:600;margin-top:3px">${v}</div></div>`;
+  const ta=(id,q,ph,v)=>`<label>${q}</label><textarea id="${id}" rows="3" placeholder="${ph}" style="line-height:1.5">${esc(v||'')}</textarea>`;
+  $('#pane').innerHTML=`<div class="row"><b style="font-size:20px">Weekly review</b><button class="x" data-act="close">✕</button></div>
+  <div class="sub">${ws.toLocaleDateString(undefined,o)} – ${we.toLocaleDateString(undefined,o)} · ${modeName(S.mode)} account</div>
+  <div class="card${evc()}" style="text-align:center"><div class="lbl">Week net</div><div class="big ${cls(net)}">${money(net,1)}</div>${cadLine(net,1,cls(net))}
+  <div class="grid g3" style="margin-top:12px;text-align:left">${tl('Days traded',dv.length)}${tl('Green / red',gd+' / '+rd)}${tl('Trades W / L',c.w+c.l?c.w+' / '+c.l:'—')}</div>
+  ${tags.length?`<div class="msg" style="margin:10px 0 0">Tags: ${tags.map(([t,k])=>esc(t)+(k>1?' ×'+k:'')).join(' · ')}</div>`:''}</div>
+  ${prev&&String(prev.focus||'').trim()?`<div class="card"><div class="lbl" style="margin-bottom:4px">Your focus for this week</div><div class="notes">${notesHTML(prev.focus)}</div></div>`:''}
+  <label>How did you trade this week?</label><div class="rate">${[1,2,3,4,5].map(k=>`<button data-rrate="${k}" class="${rvRate==k?'on':''}">${k}</button>`).join('')}</div><div class="rvq" style="margin-top:6px">1 = rough week, 5 = followed the plan perfectly</div>
+  ${ta('r-well','What went well','Setups that worked, rules you followed…',R.well)}
+  ${ta('r-imp','What to improve','Mistakes, rules you broke, what cost you money…',R.imp)}
+  ${ta('r-focus','Focus for next week','One or two things to work on. It shows at the top of next week\'s review.',R.focus)}
+  <div class="stack" style="margin-top:16px"><button class="btn blue" data-act="rsave">Save review</button>${revHas(rvk)?'<button class="btn alt" data-act="rdel" style="color:var(--dn)">Delete review</button>':''}</div>`;
 }
 function chartHTML(A){
   const vals=[0],dts=[A[0].date];let c=0;A.forEach(e=>{c+=n(e.net);vals.push(c);dts.push(e.date)});
@@ -667,7 +703,7 @@ const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let sess=lsGet(K_SESS,null),sy=lsGet(K_SYNC,{since:null,h:{}}),syncing=false,syncErr='',syncT=null;
 function stab(o){if(Array.isArray(o))return '['+o.map(stab).join(',')+']';if(o&&typeof o=='object')return '{'+Object.keys(o).filter(k=>o[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+stab(o[k])).join(',')+'}';return JSON.stringify(o)}
 function hsh(s){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0,c;i<s.length;i++){c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(36)}
-function settingsObj(){const o={rate:S.rate,taxPct:S.taxPct,deductFees:S.deductFees!==false,fx:S.fx??null,recon:S.recon||{},goals:S.goals||{},evAccts:S.evAccts||null};if(S.syncKey){const k=localStorage.getItem('futuresLedgerKey');if(k)o.apiKey=k}return o}
+function settingsObj(){const o={rate:S.rate,taxPct:S.taxPct,deductFees:S.deductFees!==false,fx:S.fx??null,recon:S.recon||{},goals:S.goals||{},evAccts:S.evAccts||null,reviews:S.reviews||{}};if(S.syncKey){const k=localStorage.getItem('futuresLedgerKey');if(k)o.apiKey=k}return o}
 function items(){const m={};[['entry','entries'],['expense','expenses'],['payout','withdrawals']].forEach(([kd,L])=>S[L].forEach(e=>{if(!e.id)e.id=uid();m[kd+':'+e.id]=e}));m['settings:main']=settingsObj();if(S.prefs&&Object.keys(S.prefs).length)m['prefs:main']=S.prefs;return m}
 function pendingCount(){const c=items();let n=0;for(const k in c)if(sy.h[k]!==hsh(stab(c[k])))n++;for(const k in sy.h)if(!(k in c))n++;return n}
 function syncLabel(){if(!sess)return 'Not signed in';if(syncing)return 'Syncing…';if(syncErr)return syncErr;const p=pendingCount();return (p?p+' change'+(p==1?'':'s')+' waiting · ':'')+(sy.last?'Synced '+new Date(sy.last).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Not synced yet')}
@@ -701,7 +737,7 @@ async function doLogin(){
 function applyRec(w){
   const k=w.kind+':'+w.id;
   if(w.kind=='settings'){if(w.deleted)return false;const d=w.data||{},before=stab(settingsObj());
-    if(d.rate!=null)S.rate=d.rate;if(d.taxPct!=null)S.taxPct=d.taxPct;if(d.deductFees!=null)S.deductFees=d.deductFees;if('fx' in d)S.fx=d.fx;if(d.recon)S.recon=d.recon;if(d.goals)S.goals=d.goals;if(d.evAccts)S.evAccts=d.evAccts;else if(d.goal!=null&&!S.goals)S.goals={pa:{t:d.goal}};
+    if(d.rate!=null)S.rate=d.rate;if(d.taxPct!=null)S.taxPct=d.taxPct;if(d.deductFees!=null)S.deductFees=d.deductFees;if('fx' in d)S.fx=d.fx;if(d.recon)S.recon=d.recon;if(d.goals)S.goals=d.goals;if(d.evAccts)S.evAccts=d.evAccts;if(d.reviews)S.reviews=d.reviews;else if(d.goal!=null&&!S.goals)S.goals={pa:{t:d.goal}};
     if(d.apiKey){S.syncKey=true;if(!localStorage.getItem('futuresLedgerKey'))localStorage.setItem('futuresLedgerKey',d.apiKey)}
     const after=stab(settingsObj());sy.h[k]=hsh(after);return before!==after}
   if(w.kind=='prefs'){const before=stab(S.prefs||{});if(w.deleted){S.prefs={};delete sy.h[k]}else{S.prefs={...(w.data||{})};sy.h[k]=hsh(stab(S.prefs))}applyPrefs();return before!==stab(S.prefs||{})}
@@ -1062,6 +1098,10 @@ function pdfWeekDoc(ws,E,IM){
     cols.forEach((c,i)=>{const cx=d.M+i*bw+bw/2,w=Math.min(bw*.55,54);if(c.v){const h=Math.max(2,Math.abs(c.v)/rg*ch),up=c.v>0;d.rect(cx-w/2,up?zy:zy-h,w,h,up?[95,175,125]:[220,110,95]);d.rtext(cx+sw0(pM(c.v,1),8)/2,up?zy+h+3:zy-h-9,pM(c.v,1),8,true,pCol(c.v))}d.text(cx-d.sw(c.l,8.5)/2,base-26,c.l,8.5,false,pGrey);if(c.s)d.text(cx-d.sw(c.s,7.5)/2,base-36,c.s,7.5,false,[150,150,150])});
     d.y=base-48;
   }
+  {const R=(S.reviews||{})[ymd(ws)];if(R&&(R.rate||['well','imp','focus'].some(f=>String(R[f]||'').trim()))){
+    d.ensure(40);d.text(d.M,d.y-9,'Weekly review'+(R.rate?'  -  '+R.rate+' / 5':''),11,true);d.y-=18;
+    [['What went well',R.well],['What to improve',R.imp],['Focus for next week',R.focus]].forEach(([h,t])=>{if(!String(t||'').trim())return;d.ensure(26);d.text(d.M+2,d.y-8,h.toUpperCase(),7,true,[120,120,120]);d.y-=12;
+      String(t).split('\n').forEach(line=>{d.wrap(line||' ',d.W-2*d.M-12,9.5).forEach(l=>{d.ensure(13);d.text(d.M+4,d.y-9,l,9.5,false,[40,40,40]);d.y-=13})});d.y-=6});d.y-=6}}
   if(!E.length){d.text(d.M+4,d.y-10,'No entries for this week.',10,false,pGrey);return d.build('Netted  |  Weekly journal  |  '+range)}
   const NAMES={W:'Win',L:'Loss'};
   days.forEach(dt=>{
@@ -1161,9 +1201,11 @@ function csv(){
 function xcsv(){const rows=[['Date','Category','Amount','Note']];[...S.expenses].sort((a,b)=>a.date.localeCompare(b.date)).forEach(x=>rows.push([x.date,x.cat,x.amount,x.note||'']));dlf('netted-expenses.csv',rows.map(r=>r.map(q).join(',')).join('\n'),'text/csv')}
 
 document.addEventListener('click',e=>{
-  const g=e.target.closest('[data-tab],[data-act],[data-edit],[data-del],[data-side],[data-tag],[data-cat],[data-day],[data-cal],[data-xedit],[data-wedit],[data-basis],[data-wk],[data-mode],[data-emode],[data-pref],[data-acc],[data-rmimg],[data-viewimg],[data-res],[data-inc]');if(!g)return;
+  const g=e.target.closest('[data-tab],[data-act],[data-edit],[data-del],[data-side],[data-tag],[data-cat],[data-day],[data-cal],[data-xedit],[data-wedit],[data-basis],[data-wk],[data-mode],[data-emode],[data-pref],[data-acc],[data-rmimg],[data-viewimg],[data-res],[data-inc],[data-wrev],[data-rrate]');if(!g)return;
   const D=g.dataset;
   if(D.tab){if(D.tab==tab){setSc(0);return}evUndo=null;tab=D.tab;renderNav();const a=$('#app');a.classList.add('out');setTimeout(()=>{render();a.classList.remove('out');fadeApp();setSc(0)},110);return}
+  if(D.wrev){rvk=D.wrev;rvRate=((S.reviews||{})[rvk]||{}).rate||0;draft=null;status='';openSheet();paintRev();stag();return}
+  if(D.rrate){rvRate=rvRate==+D.rrate?0:+D.rrate;[...g.parentNode.children].forEach(x=>x.classList.toggle('on',+x.dataset.rrate==rvRate));return}
   if(D.inc){if(incSel.has(D.inc))incSel.delete(D.inc);else incSel.add(D.inc);paintInc();return}
   if(D.cal){cal=new Date(cal.getFullYear(),cal.getMonth()+ +D.cal,1);render();fadeApp();return}
   if(D.day&&HOLI(D.day)){draft=null;status='';openSheet();holidayView(D.day);return}
@@ -1231,6 +1273,9 @@ document.addEventListener('click',e=>{
   else if(a=='incall'){const x=accOf(incAcct);S.entries.filter(e=>inMode(e)&&(!x.from||e.date>=x.from)).forEach(e=>incSel.add(e.date));paintInc()}
   else if(a=='incnone'){incSel=new Set();paintInc()}
   else if(a=='incsave'){const x=accOf(incAcct);if(x){x.hist=[{s:x.start||null,sel:x.sel,sf:x.selFrom}].concat(x.hist||[]).slice(0,8);x.sel=[...incSel].sort();x.selFrom=today();save();closeSheet();goalSwap()}}
+  else if(a=='rsave'){const r={rate:rvRate||0,well:$('#r-well').value,imp:$('#r-imp').value,focus:$('#r-focus').value,t:Date.now()};S.reviews=S.reviews||{};
+    if(r.rate||[r.well,r.imp,r.focus].some(x=>x.trim()))S.reviews[rvk]=r;else delete S.reviews[rvk];save();closeSheet();render();toast('Weekly review saved.')}
+  else if(a=='rdel'){if(!g._c){g._c=1;g.textContent='Tap again to delete this review';return}S.reviews=S.reviews||{};delete S.reviews[rvk];save();closeSheet();render()}
   else if(a=='tgfees'){S.deductFees=(S.deductFees===false);save();render()}
   else if(a=='csvimp')$('#csvin').click();
   else if(a=='close'||a=='done')closeSheet();
