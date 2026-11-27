@@ -37,7 +37,7 @@ h1{font-size:26px;margin:8px 0 2px;font-weight:650;letter-spacing:-.02em}
 .nav button.on{color:var(--tx);background:var(--card)}
 .btn{background:var(--acc);color:var(--btntx,#fff);border:0;border-radius:14px;padding:14px 18px;font:inherit;font-weight:600;width:100%}
 .btn.alt{background:var(--card);color:var(--tx);border:1px solid var(--line)}
-.btn.blue{background:var(--blu)}
+.btn.blue{background:var(--blu)}.btn.out{background:transparent;color:var(--blu);border:1.5px solid var(--blu)}.btn.out:active{background:rgba(127,127,127,.12)}
 .btn.red{background:#b0594e}
 .stack{display:grid;gap:10px;margin-bottom:12px}
 input,textarea{width:100%;min-width:0;max-width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit;font-size:16px}
@@ -265,7 +265,7 @@ function render(){
     <div class="card${evc()}"><div class="lbl">Today, net</div><div class="big dual ${cls(tn)}"><span>${odo('today',money(tn,1))}</span>${fxr()?`<span class="dc">${cm(tn*fxr(),1)} CAD</span>`:''}</div></div>
     <div class="grid"><div class="card${evc()}"><div class="lbl">This month</div><div class="mid ${cls(net(ym))}">${odo('month',money(net(ym),1))}</div>${cadLine(net(ym),1,cls(net(ym)))}</div>
     <div class="card${evc()}"><div class="lbl">This year</div><div class="mid ${cls(net(y))}">${odo('year',money(net(y),1))}</div>${cadLine(net(y),1,cls(net(y)))}</div></div>${goalHTML(E)}${fxNote()}
-    <div style="height:14px"></div><div class="stack"><button class="btn blue" data-act="manual">Add Trade</button><button class="btn alt" data-act="exp">Add expense</button></div>
+    <div style="height:14px"></div><div class="stack"><button class="btn blue" data-act="manual">Add Trade</button><button class="btn out" data-act="scan">Read from screenshot</button><button class="btn alt" data-act="exp">Add expense</button></div>
     ${E.length?`<div class="lbl" style="margin:18px 0 6px">Recent</div><div class="card">${E.slice(0,4).map(row).join('')}</div>`:''}`;
   }else if(tab=='log'){h=`${hdr('Journal',1)}<div class="sub">${E.length} logged day${E.length==1?'':'s'}. Tap a date to add or edit.</div>`+calHTML(E)+(()=>{const p=cal.getFullYear()+'-'+pad(cal.getMonth()+1),M=E.filter(e=>e.date.startsWith(p)).sort((a,b)=>b.date.localeCompare(a.date));return `<div class="lbl" style="margin:14px 0 6px">${cal.toLocaleDateString(undefined,{month:'long',year:'numeric'})} logs, newest first</div>`+(M.length?`<div class="card">${M.map(row).join('')}</div>`:'<div class="empty">No days logged this month.</div>')})();
   }else if(tab=='stats'){h=`${hdr('Stats',1)}<div class="sub">${modeName(S.mode)} account · all logged days</div>`+statsHTML(E)+reconHTML();
