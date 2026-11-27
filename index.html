@@ -168,7 +168,9 @@ body{max-width:none;margin:0;padding:32px 48px 56px 264px;min-height:100vh}
 .nav button:hover{background:var(--card);color:var(--tx)}
 #app{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:28px;align-items:start}
 #app[data-t=log]{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
-#app[data-t=stats]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#app[data-t=stats],#app[data-t=home]{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+#app[data-t=home] .dcol.a .card{padding:22px 24px}#app[data-t=home] .dcol.a .big{font-size:60px}#app[data-t=home] .dcol.a .mid{font-size:32px}#app[data-t=home] .dcol.a .lbl{font-size:13px}#app[data-t=home] .dcol.a .cadl{font-size:13.5px}#app[data-t=home] .dcol.a .dual .dc{font-size:15px}
+#app[data-t=stats] .dcol.a .card svg{max-height:none}#app[data-t=stats] .dcol.a .card{padding:20px 24px}#app[data-t=stats] .dcol.a .tile{padding:12px 14px}#app[data-t=stats] .dcol.a .tile>div:nth-child(2){font-size:17px!important}#app[data-t=stats] .g3 .lbl{font-size:11.5px}
 #app[data-t=settings],#app[data-t=settings]>*{max-width:640px}
 #app>*{grid-column:1/-1}
 #app>.dcol.a{grid-column:1}#app>.dcol.b{grid-column:2}#app[data-t=log]>.dcol.a{position:sticky;top:24px}
@@ -281,11 +283,12 @@ function render(){
   renderNav();
   let h='';
   if(tab=='home'){const tn=sum(E.filter(e=>e.date==t),'net');
+    const desk=matchMedia('(min-width:1000px)').matches,BTNS='<div class="stack"><button class="btn blue" data-act="manual">Add Trade</button><button class="btn out" data-act="scan">Read from screenshot</button><button class="btn alt" data-act="exp">Add expense</button></div>';
     h=`${hdr('<img class="logo logo-w" src="netted-logo.png" alt="Netted"><img class="logo logo-d" src="netted-logo-dark.png" alt="Netted">',1)}<div class="sub">${new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})} · <span class="syncs">${esc(syncLabel())}</span></div>
     <div class="card${evc()}"><div class="lbl">Today, net</div><div class="big dual ${cls(tn)}"><span>${odo('today',money(tn,1))}</span>${fxr()?`<span class="dc">${cm(tn*fxr(),1)} CAD</span>`:''}</div></div>
     <div class="grid"><div class="card${evc()}"><div class="lbl">This month</div><div class="mid ${cls(net(ym))}">${odo('month',money(net(ym),1))}</div>${cadLine(net(ym),1,cls(net(ym)))}</div>
-    <div class="card${evc()}"><div class="lbl">This year</div><div class="mid ${cls(net(y))}">${odo('year',money(net(y),1))}</div>${cadLine(net(y),1,cls(net(y)))}</div></div>${goalHTML(E)}${fxNote()}
-    <div style="height:14px"></div><div class="stack"><button class="btn blue" data-act="manual">Add Trade</button><button class="btn out" data-act="scan">Read from screenshot</button><button class="btn alt" data-act="exp">Add expense</button></div>
+    <div class="card${evc()}"><div class="lbl">This year</div><div class="mid ${cls(net(y))}">${odo('year',money(net(y),1))}</div>${cadLine(net(y),1,cls(net(y)))}</div></div>${desk?'':BTNS.replace('class="stack"','class="stack" style="margin:12px 0 0"')}${goalHTML(E)}${fxNote()}
+    ${desk?'<div style="height:14px"></div>'+BTNS:''}
     ${E.length?`<div class="lbl" style="margin:18px 0 6px">Recent</div><div class="card">${(()=>{const ds=[...new Set(E.map(e=>e.date))].slice(0,4);return dayRows(E.filter(e=>ds.includes(e.date)))})()}</div>`:''}`;
   }else if(tab=='log'){h=`${hdr('Journal',1)}<div class="sub">${E.length} logged day${E.length==1?'':'s'}. Tap a date to add or edit.</div>`+calHTML(E)+(()=>{const p=cal.getFullYear()+'-'+pad(cal.getMonth()+1),M=E.filter(e=>e.date.startsWith(p)).sort((a,b)=>b.date.localeCompare(a.date));return `<div class="lbl" style="margin:14px 0 6px">${cal.toLocaleDateString(undefined,{month:'long',year:'numeric'})} logs, newest first</div>`+(M.length?`<div class="card">${dayRows(M)}</div>`:'<div class="empty">No days logged this month.</div>')})();
   }else if(tab=='stats'){h=`${hdr('Stats',1)}<div class="sub">${modeName(S.mode)} account · all logged days</div>`+statsHTML(E)+reconHTML();
