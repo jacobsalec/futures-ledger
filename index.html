@@ -76,6 +76,8 @@ label{display:block;color:var(--mut);font-size:12px;margin:10px 0 4px}
 .rate{display:flex;gap:6px}.rate button{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--mut);font:inherit;font-weight:600}.rate button.on{background:var(--blu);border-color:var(--blu);color:var(--btntx,#fff)}
 .rdots{display:flex;gap:5px}.rdots span{width:26px;height:8px;border-radius:4px;background:var(--line)}.rdots span.on{background:var(--blu)}
 .rvsec .lbl{margin-bottom:6px}.rvsec .notes{margin-top:0}
+.scanning{display:flex;align-items:center;gap:14px;border-color:var(--blu);margin-top:12px}.spin{width:26px;height:26px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--blu);animation:spin .8s linear infinite;flex:none}@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:spin 1.6s linear infinite!important}}
 .rvq{font-size:13px;color:var(--mut);margin:-2px 0 6px}.cd.pick{background:var(--blu);border-color:var(--blu);color:var(--btntx,#fff)}.cd.pick small{color:var(--btntx,#fff)}.cd.off{opacity:.3;cursor:default}
 .cd.up{background:var(--upbg,rgba(70,160,100,.3))}.cd.dn{background:var(--dnbg,rgba(210,90,70,.3))}.cd.td{outline:1.5px solid var(--blu)}
 @keyframes fi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -545,7 +547,8 @@ function paint(a){paint0();if(a)stag()}
 function paint0(){
   const d=draft;if(!d)return;d.tags=d.tags||[];if(!d._n){d._n=1;d.mode=d.mode||'pa';d.basis=d.basis||'net';d.accounts=Math.max(1,parseInt(d.accounts)||1);if(d.amt!==undefined&&d.amt!=='')d.net=d.amt;else if(d.basis=='gross'&&d.gross!==undefined&&d.gross!=='')d.net=d.gross}if(!d.trades||!d.trades.length)d.trades=[{symbol:'',side:'Long',qty:(n(d.micros)/(d.accounts||1))||'',pnl:''}];if(!d.trades.some(t=>n(t.qty))&&n(d.micros)){const q=+(n(d.micros)/(d.accounts||1)/d.trades.length).toFixed(4);d.trades.forEach(t=>t.qty=q)}setTimeout(calc,0);setTimeout(loadImgs,0);if(!d.imgs)d.imgs=[];
   $('#pane').innerHTML=`<div class="row"><b style="font-size:20px">Trade Info</b><button class="x" data-act="close">✕</button></div>
-  ${status?`<div class="msg ${status.startsWith('!')?'err':''}">${esc(status.replace(/^!/,''))}</div>`:''}
+  ${status=='~'?`<div class="card scanning"><span class="spin" aria-hidden="true"></span><div><b>Reading your screenshot…</b><div class="sub" style="margin:0">This takes a few seconds. Your trades will fill in below.</div></div></div>`:`<button class="btn out" data-act="scanhere" style="margin-top:10px;padding:11px">Read trades from a screenshot</button>`}
+  ${status&&status!='~'?`<div class="msg ${status.startsWith('!')?'err':''}">${esc(status.replace(/^!/,''))}</div>`:''}
   <label>Date</label><input type="date" id="f-date" value="${esc(d.date)}">
   <label>Account</label><div class="seg">${MODES.map(k=>`<button style="flex:1" data-emode="${k}" class="${(d.mode||'pa')==k?modeOn(k):''}">${modeName(k)}</button>`).join('')}</div>
   <label style="text-align:center">Number of accounts</label><div class="row" style="justify-content:center;gap:8px"><button class="chip" data-acc="-1" style="margin:0;font-size:22px;padding:2px 18px;line-height:1.3">−</button><input id="f-acc" inputmode="numeric" value="${esc(d.accounts||1)}" style="width:76px;text-align:center"><button class="chip" data-acc="1" style="margin:0;font-size:22px;padding:2px 18px;line-height:1.3">+</button></div>
@@ -705,15 +708,21 @@ function calc(){if(!$('#f-net'))return;
   const m1=(draft?draft.trades:[]).reduce((t,x)=>t+n(x.qty),0),fa=$('#f-acc'),N=Math.max(1,Math.min(99,parseInt(fa&&fa.value)||1)),r=n($('#f-rate').value),f1=m1*r,a=n($('#f-net').value),gb=draft&&draft.basis=='gross',g1=gb?a:a+f1,n1=gb?a-f1:a;
   $('#o-tm').textContent=+(m1*N).toFixed(4);$('#o-fees').textContent=money(f1*N);$('#o-gross').textContent=money(g1*N,1);$('#o-gross').className=cls(g1*N);$('#o-net').textContent=money(n1*N,1);$('#o-net').className=cls(n1*N);
   const no=$('#o-acc');if(no)no.textContent=N>1?(+m1.toFixed(4))+' micros × '+N+' accounts. The amount and trades you type are for one account.':''}
+let sumEntry=null;
 function summary(o){
   const up=o.net>0,dn=o.net<0,msg=up?'Good trading!':dn?'It is what it is.':'Flat day.',sub=up?'Another green day in the books.':dn?'Log it, learn from it, move on.':'No gain, no loss.';
-  const r=(a,v,c)=>`<div class="row item" style="cursor:default"><span>${a}</span><b class="${c||''}">${v}</b></div>`;
+  const r=(a,v,c)=>`<div class="row item" style="cursor:default"><span>${a}</span><b class="${c||''}">${v}</b></div>`,tr=(o.trades||[]).filter(t=>t.symbol||n(t.qty));sumEntry=o.id;
   $('#pane').innerHTML=`<div style="text-align:center;padding:12px 0 8px"><div style="font-size:28px;font-weight:650;letter-spacing:-.02em" class="${cls(o.net)}">${msg}</div><div class="sub" style="margin:4px 0 0">${sub}</div></div>
-  <div class="card" style="margin-top:12px">${r('Date',fd(o.date,{weekday:'short',month:'short',day:'numeric',year:'numeric'}))}${r('Account',modeName(o.mode||'pa'))}${r('Net P&L',money(o.net,1),cls(o.net))}${fxr()?r('Net in CAD',cm(o.net*fxr(),1),cls(o.net)):''}${o.accounts>1?r('Accounts traded',o.accounts)+r('Net per account',money(o.net/o.accounts,1),cls(o.net)):''}${r('Micros traded',o.micros+(o.accounts>1?' ('+(+(o.micros/o.accounts).toFixed(4))+' × '+o.accounts+' accounts)':''))}${r('Fees & commissions',money(o.fees))}${r('Gross P&L',money(o.gross,1),cls(o.gross))}${(o.tags||[]).length?r('Tags',esc(o.tags.join(', '))):''}</div>${o.notes?`<div class="card"><div class="lbl" style="margin-bottom:6px">Notes</div><div class="notes">${notesHTML(o.notes)}</div></div>`:''}${wlLine(o)?`<div class="msg" style="text-align:center;margin:10px 0 12px">${wlLine(o)}</div>`:''}<button class="btn" data-act="done">Done</button>`;stag();
+  <div class="card" style="margin-top:12px">${r('Date',fd(o.date,{weekday:'short',month:'short',day:'numeric',year:'numeric'}))}${r('Account',modeName(o.mode||'pa'))}${r('Net P&L',money(o.net,1),cls(o.net))}${fxr()?r('Net in CAD',cm(o.net*fxr(),1),cls(o.net)):''}${o.accounts>1?r('Accounts traded',o.accounts)+r('Net per account',money(o.net/o.accounts,1),cls(o.net)):''}${r('Micros traded',o.micros+(o.accounts>1?' ('+(+(o.micros/o.accounts).toFixed(4))+' × '+o.accounts+' accounts)':''))}${r('Fees & commissions',money(o.fees))}${r('Gross P&L',money(o.gross,1),cls(o.gross))}${(o.tags||[]).length?r('Tags',esc(o.tags.join(', '))):''}</div>${tr.length?`<div class="card"><div class="lbl" style="margin-bottom:4px">Trades${o.accounts>1?' (per account)':''}</div>${tr.map(t=>`<div class="row item" style="cursor:default"><div><b>${esc(t.symbol||'Trade')}</b> <span class="sub">${esc(t.side||'Long')}${n(t.qty)?' · '+n(t.qty)+' micro'+(n(t.qty)==1?'':'s'):''}</span><div class="sub" style="margin:0">${t.entry?esc(t.entry)+' → '+esc(t.exit):''}${t.entryTime?(t.entry?' · ':'')+esc(String(t.entryTime).slice(0,5))+(t.exitTime?'–'+esc(String(t.exitTime).slice(0,5)):''):''}</div></div>${(t.entry||n(t.pnl))?`<b class="${cls(n(t.pnl))}">${money(n(t.pnl),1)}</b>`:''}</div>`).join('')}</div>`:''}${wlLine(o)?`<div class="msg" style="text-align:center;margin:10px 0 12px">${wlLine(o)}</div>`:''}
+  <div id="sumnote">${o.notes?`<div class="card"><div class="row"><span class="lbl">Journal note</span><button class="editbtn" data-act="sumnote">Edit</button></div><div class="notes">${notesHTML(o.notes)}</div></div>`:`<button class="btn out" data-act="sumnote" style="margin-bottom:10px">Add journal note</button>`}</div>
+  <button class="btn" data-act="done">Done</button>`;stag();
 }
 function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{const k=Math.min(1,1800/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85).split(',')[1])};i.onerror=()=>no({message:'Could not open that image.'});i.src=u})}
+let scanInto=false;
 async function scan(files){
-  draft=newDraft();status='Reading your screenshot…';openSheet();paint(1);
+  const into=scanInto&&!!draft;scanInto=false;
+  if(!into){draft=newDraft();openSheet()}
+  const me=draft;status='~';paint(1);
   try{
     if(!sess)throw {message:'Sign in to read screenshots.'};
     const imgs=await Promise.all([...files].slice(0,4).map(shrink));
@@ -722,10 +731,12 @@ async function scan(files){
     const r=JSON.parse(j.content.map(c=>c.text||'').join('').match(/\{[\s\S]*\}/)[0]),T=r.trades||[];
     if(!T.length)throw {message:'No trades found in that screenshot.'};
     const gross=+T.reduce((t,x)=>t+n(x.pnl),0).toFixed(2),q=T.reduce((t,x)=>t+n(x.qty),0),shown=+T.reduce((t,x)=>t+Math.abs(n(x.commissions))+Math.abs(n(x.fees)),0).toFixed(2),mine=+(q*S.rate).toFixed(2);
-    draft=newDraft({date:r.date||today(),basis:'net',net:+(gross-mine).toFixed(2),trades:T.map(t=>({symbol:t.symbol||'',side:/short|sell/i.test(t.side||'')?'Short':'Long',qty:t.qty??'',pnl:t.pnl??'',entry:t.entry??'',exit:t.exit??'',entryTime:t.entryTime||'',exitTime:t.exitTime||''}))});
+    if(draft!==me)return;
+    Object.assign(draft,{date:r.date||draft.date||today(),basis:'net',net:+(gross-mine).toFixed(2),trades:T.map(t=>({symbol:t.symbol||'',side:/short|sell/i.test(t.side||'')?'Short':'Long',qty:t.qty??'',pnl:t.pnl??'',entry:t.entry??'',exit:t.exit??'',entryTime:t.entryTime||'',exitTime:t.exitTime||''}))});
     status='Read '+T.length+' trade'+(T.length==1?'':'s')+'. The P&L column is before fees, so fees were taken off to give your net.'+(shown?(Math.abs(shown-mine)<.05?' Fees match your screenshot ('+money(shown)+').':' Your screenshot shows '+money(shown)+' in commissions and fees, but your rate gives '+money(mine)+'. Check the fee per micro.'):'')+' Check the numbers before saving.';
+    for(const f of [...files].slice(0,4)){if((draft.imgs||[]).length>=8)break;try{const v=await imgFromFile(f),id=uid();await imgPut(id,v);imgCache.set(id,v.url);(draft.imgs=draft.imgs||[]).push(id)}catch(x){}}
   }catch(e){status='!'+(e.message||'Could not read the screenshot.')+' You can still enter the day manually.'}
-  paint(1);
+  if(draft===me)paint(1);
 }
 /* ---------- cloud sync (Supabase) ---------- */
 const SB={url:'https://vvvhjuasszkutwdlcsfu.supabase.co',key:'sb_publishable_sc7tnxPSMm2NCnLpYnYuOw_vkAabM1h'};
@@ -1232,9 +1243,10 @@ function csv(){
 function xcsv(){const rows=[['Date','Category','Amount','Note']];[...S.expenses].sort((a,b)=>a.date.localeCompare(b.date)).forEach(x=>rows.push([x.date,x.cat,x.amount,x.note||'']));dlf('netted-expenses.csv',rows.map(r=>r.map(q).join(',')).join('\n'),'text/csv')}
 
 document.addEventListener('click',e=>{
-  const g=e.target.closest('[data-tab],[data-act],[data-edit],[data-del],[data-side],[data-tag],[data-cat],[data-day],[data-cal],[data-xedit],[data-wedit],[data-basis],[data-wk],[data-mode],[data-emode],[data-pref],[data-acc],[data-rmimg],[data-viewimg],[data-res],[data-inc],[data-wrev],[data-rrate],[data-dtog]');if(!g)return;
+  const g=e.target.closest('[data-tab],[data-act],[data-edit],[data-del],[data-side],[data-tag],[data-cat],[data-day],[data-cal],[data-xedit],[data-wedit],[data-basis],[data-wk],[data-mode],[data-emode],[data-pref],[data-acc],[data-rmimg],[data-viewimg],[data-res],[data-inc],[data-wrev],[data-rrate],[data-dtog],[data-sntag]');if(!g)return;
   const D=g.dataset;
   if(D.tab){if(D.tab==tab){setSc(0);return}evUndo=null;tab=D.tab;renderNav();const a=$('#app');a.classList.add('out');setTimeout(()=>{render();a.classList.remove('out');fadeApp();setSc(0)},110);return}
+  if(D.sntag){g.classList.toggle('on');return}
   if(D.dtog){const gp=g.parentNode,op=!gp.classList.contains('open');gp.classList.toggle('open',op);g.setAttribute('aria-expanded',op);if(op)openDays.add(D.dtog);else openDays.delete(D.dtog);return}
   if(D.wrev){rvk=D.wrev;rvRate=((S.reviews||{})[rvk]||{}).rate||0;rvEdit=false;draft=null;status='';openSheet();paintRev();stag();return}
   if(D.rrate){rvRate=rvRate==+D.rrate?0:+D.rrate;[...g.parentNode.children].forEach(x=>x.classList.toggle('on',+x.dataset.rrate==rvRate));return}
@@ -1262,7 +1274,8 @@ document.addEventListener('click',e=>{
   if(D.cat){xd.cat=D.cat;[...g.parentNode.children].forEach(c=>c.classList.toggle('on',c===g));return}
   if(D.del!==undefined){pull();draft.trades.splice(+D.del,1);if(!draft.trades.length)draft.micros='';paint();return}
   const a=D.act;
-  if(a=='scan')$('#file').click();
+  if(a=='scan'){scanInto=false;$('#file').click()}
+  else if(a=='scanhere'){pull();scanInto=true;$('#file').click()}
   else if(a=='manual'){draft=newDraft();status='';openSheet();paint(1)}
   else if(a=='exp'){xd={id:null,date:today(),amount:'',cat:'Platform',note:''};openSheet();paintX();stag()}
   else if(a=='flip'){const f=$('#f-net'),t=String(f.value).trim();f.value=/^[-\u2212]/.test(t)?t.replace(/^[-\u2212]/,''):'-'+t;calc()}
@@ -1308,6 +1321,8 @@ document.addEventListener('click',e=>{
   else if(a=='rsave'){const r={rate:rvRate||0,well:$('#r-well').value,imp:$('#r-imp').value,focus:$('#r-focus').value,t:Date.now()};S.reviews=S.reviews||{};
     const keep=r.rate||[r.well,r.imp,r.focus].some(x=>x.trim());if(keep)S.reviews[rvk]=r;else delete S.reviews[rvk];save();render();if(keep){rvEdit=false;paintRev();stag();$('#pane').scrollTop=0;toast('Weekly review saved.')}else closeSheet()}
   else if(a=='redit'){rvEdit=true;rvRate=((S.reviews||{})[rvk]||{}).rate||0;paintRev();stag()}
+  else if(a=='sumnote'){const e=S.entries.find(v=>v.id==sumEntry);if(!e)return;$('#sumnote').innerHTML=`<div class="card"><div class="lbl" style="margin-bottom:8px">Journal note</div><textarea id="sn-text" rows="5" placeholder="How did it go? Setups, mistakes, how it felt. Start a line with - for a bullet." style="line-height:1.5">${esc(e.notes||'')}</textarea><div class="lbl" style="margin:12px 0 6px">Tags</div><div>${TAGS.map(t=>`<button class="chip ${(e.tags||[]).includes(t)?'on':''}" data-sntag="${t}">${t}</button>`).join('')}</div><button class="btn blue" data-act="snsave" style="margin-top:8px">Save note</button></div>`;const ta=$('#sn-text');if(ta)ta.focus()}
+  else if(a=='snsave'){const e=S.entries.find(v=>v.id==sumEntry);if(!e)return;e.notes=$('#sn-text').value;e.tags=[...document.querySelectorAll('[data-sntag].on')].map(b=>b.dataset.sntag);save();render();summary(e);toast('Note saved.')}
   else if(a=='rcancel'){rvEdit=false;paintRev();stag()}
   else if(a=='rdel'){if(!g._c){g._c=1;g.textContent='Tap again to delete this review';return}S.reviews=S.reviews||{};delete S.reviews[rvk];save();closeSheet();render()}
   else if(a=='tgfees'){S.deductFees=(S.deductFees===false);save();render()}
