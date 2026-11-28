@@ -113,7 +113,7 @@ body.bootin #app,body.bootin .nav{animation:fi .55s ease-out}
 .hdr{align-items:center}.hdr h1{font-size:22px;margin:6px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .avatar{width:38px;height:38px;border-radius:50%;border:2px solid var(--line);padding:0;overflow:hidden;background:var(--card);color:var(--tx);display:flex;align-items:center;justify-content:center;font:inherit;font-weight:650;font-size:16px;flex:none}
 .av-img{width:100%;height:100%;object-fit:cover;display:block}
-.avbig{width:92px;height:92px;border-radius:50%;border:2px solid var(--line);overflow:hidden;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:650;flex:none}
+.avbig{width:124px;height:124px;border-radius:50%;border:2px solid var(--line);overflow:hidden;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:46px;font-weight:650;flex:none}
 .swrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
 .swb{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);padding:0;position:relative;flex:none;display:block}
 .swb.on{outline:2px solid var(--tx);outline-offset:2px}
@@ -179,6 +179,7 @@ body{max-width:none;margin:0;padding:32px 48px 56px 264px;min-height:100vh}
 #app>.dcol>*:last-child{margin-bottom:0}
 h1{font-size:30px}
 .hdr h1 .logo{height:40px}
+.avbig{width:150px;height:150px;font-size:56px}
 .big{font-size:44px}
 .sheet{align-items:center;padding:24px}
 .pane{max-width:680px;max-height:90vh;border-radius:22px;padding-bottom:24px}
@@ -880,7 +881,7 @@ function applyPrefs(){
 function avatarHTML(){const p=S.prefs||{},ini=((p.name||(sess&&sess.email)||'?').trim()[0]||'?').toUpperCase();return p.avatar?`<img class="av-img" src="${p.avatar}" alt="">`:`<span>${esc(ini)}</span>`}
 function topRight(withMode){return `<div class="trr">${withMode?modeSwitch():''}<button class="avatar" data-act="settings" aria-label="Settings">${avatarHTML()}</button></div>`}
 const hdr=(t,m)=>`<div class="row hdr"><h1>${t}</h1>${topRight(m)}</div>`;
-function avatarFrom(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{const z=192,c=document.createElement('canvas');c.width=c.height=z;const q=Math.min(i.width,i.height);c.getContext('2d').drawImage(i,(i.width-q)/2,(i.height-q)/2,q,q,0,0,z,z);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85))};i.onerror=()=>no(new Error('image'));i.src=u})}
+function avatarFrom(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{const z=400,c=document.createElement('canvas');c.width=c.height=z;const q=Math.min(i.width,i.height);c.getContext('2d').drawImage(i,(i.width-q)/2,(i.height-q)/2,q,q,0,0,z,z);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85))};i.onerror=()=>no(new Error('image'));i.src=u})}
 const COLS={up:['#4caf7d','#2fb5a0','#5aa0e0','#d6b04a','#e8e8e8'],dn:['#e5534b','#e8806c','#e59a4a','#e06a98','#9aa0a6'],btn:['#5a7ea6','#d97757','#4caf7d','#8a7fd1','#c75b7a','#4b5563'],ev:['#8fb4de','#6fc3e8','#6dd0b3','#e0c06a','#e88fb0','#a0a8b8'],sim:['#e0b26a','#e59a4a','#9fd36b','#6dd0b3','#d98fe0','#a0a8b8']};
 const DEF={up:'#7fc08f',dn:'#e8806c',btn:'#5a7ea6',ev:'#8fb4de',sim:'#e0b26a'};
 function settingsHTML(){
