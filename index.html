@@ -34,7 +34,7 @@ h1{font-size:26px;margin:8px 0 2px;font-weight:650;letter-spacing:-.02em}
 .up{color:var(--up)}.org{color:#c98b4a}.dn{color:var(--dn)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .item{padding:14px 0;border-top:1px solid var(--line);cursor:pointer}.item:first-child{border-top:0}
-.nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;background:var(--bg);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;justify-content:center;gap:4px;background:var(--bg);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
 .nav button{flex:1;max-width:130px;background:none;border:0;color:var(--mut);padding:10px 2px;border-radius:12px;font:inherit;font-size:13px}
 .nav button.on{color:var(--tx);background:var(--card)}
 .btn{background:var(--acc);color:var(--btntx,#fff);border:0;border-radius:14px;padding:14px 18px;font:inherit;font-weight:600;width:100%}
@@ -66,9 +66,12 @@ label{display:block;color:var(--mut);font-size:12px;margin:10px 0 4px}
 .dcnt{display:inline-block;font-weight:500;font-size:11.5px;color:var(--mut);border:1px solid var(--line);border-radius:10px;padding:1px 8px;margin-left:6px;vertical-align:1px}
 .chev{flex:none;color:var(--mut);transition:transform .32s cubic-bezier(.2,.8,.2,1)}.dgrp.open .chev{transform:rotate(180deg)}
 .dbody{display:grid;grid-template-rows:0fr;transition:grid-template-rows .34s cubic-bezier(.2,.8,.2,1)}.dgrp.open .dbody{grid-template-rows:1fr}.dbody>div{overflow:hidden;min-height:0}
-.dlist{margin:0 0 12px 6px;padding-left:14px;border-left:2px solid var(--line)}.dlist .item{padding:11px 0;opacity:0;transform:translateY(-6px);transition:opacity .25s ease,transform .25s ease}.dlist .item:first-child{border-top:0}
-.dgrp.open .dlist .item{opacity:1;transform:none}.dgrp.open .dlist .item:nth-child(2){transition-delay:.05s}.dgrp.open .dlist .item:nth-child(3){transition-delay:.1s}.dgrp.open .dlist .item:nth-child(n+4){transition-delay:.15s}
+.dlist{margin:0 0 12px 6px;padding-left:14px;border-left:2px solid var(--line)}.dlist .item{padding:11px 0}.dlist .swipe{opacity:0;transform:translateY(-6px);transition:opacity .25s ease,transform .25s ease}
+.dgrp.open .dlist .swipe{opacity:1;transform:none}.dgrp.open .dlist .swipe:nth-child(2){transition-delay:.05s}.dgrp.open .dlist .swipe:nth-child(3){transition-delay:.1s}.dgrp.open .dlist .swipe:nth-child(n+4){transition-delay:.15s}
 .dlist .item b{font-size:15px}.dlist .tm{color:var(--mut);font-weight:500;font-size:13px}
+.swipe{position:relative;overflow:hidden;isolation:isolate;border-top:1px solid var(--line)}.swipe:first-child{border-top:0}.swipe>.item{position:relative;z-index:1;border-top:0;background:var(--card);transition:transform .22s cubic-bezier(.2,.8,.2,1);touch-action:pan-y}
+.card.ev .swipe>.item,.card.sm .swipe>.item{background:transparent}
+.swdel{position:absolute;right:0;top:1px;bottom:1px;width:92px;border:0;border-radius:12px;background:var(--dn);color:#fff;font:inherit;font-weight:650;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px}
 .cg5{grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.3fr);gap:5px}
 .cg5 .cd{font-size:16px;font-weight:600;aspect-ratio:1/1.05}.cg5 .cd small{font-size:11px;font-weight:600;color:var(--tx);opacity:.8;margin-top:2px}
 .cg5 .cw{cursor:pointer;gap:2px;padding:4px 2px;font-size:10.5px}.cg5 .cw b{font-size:11.5px}
@@ -308,7 +311,8 @@ function render(){
   else h=taxHTML(EA,y);
   $('#app').innerHTML=h;deskLayout();if(tab=='tax'||tab=='stats')rcalc();if(tab!=='settings')refreshFx();rollAll();fitDual();setTimeout(fitDual,300);setTimeout(fitDual,900);
 }
-function row(e){return `<div class="item row" data-edit="${e.id}"><div><b>${fd(e.date,{weekday:'short',month:'short',day:'numeric'})}</b><div class="sub" style="margin:0">${n(e.accounts)>1?'×'+n(e.accounts)+' accounts ('+money(perAcct(e,'net'),1)+' each) · ':''}${n(e.micros)} micro${n(e.micros)==1?'':'s'} · fees ${money(n(e.fees))}${wlTxt(e)}${(e.tags||[]).length?' · '+esc(e.tags.join(', ')):''}${(e.imgs||[]).length?' · 📷'+e.imgs.length:''}</div></div><div style="text-align:right;flex:none"><b class="${cls(n(e.net))}">${money(n(e.net),1)}</b>${cadLine(n(e.net),1,cls(n(e.net)))}</div></div>`}
+const swp=(id,h)=>`<div class="swipe">${h}<button class="swdel" data-swdel="${id}" aria-label="Delete entry">Delete</button></div>`;
+function row(e){return swp(e.id,`<div class="item row" data-edit="${e.id}"><div><b>${fd(e.date,{weekday:'short',month:'short',day:'numeric'})}</b><div class="sub" style="margin:0">${n(e.accounts)>1?'×'+n(e.accounts)+' accounts ('+money(perAcct(e,'net'),1)+' each) · ':''}${n(e.micros)} micro${n(e.micros)==1?'':'s'} · fees ${money(n(e.fees))}${wlTxt(e)}${(e.tags||[]).length?' · '+esc(e.tags.join(', ')):''}${(e.imgs||[]).length?' · 📷'+e.imgs.length:''}</div></div><div style="text-align:right;flex:none"><b class="${cls(n(e.net))}">${money(n(e.net),1)}</b>${cadLine(n(e.net),1,cls(n(e.net)))}</div></div>`)}
 
 let openDays=new Set();
 const tradeCount=X=>X.reduce((a,e)=>a+Math.max(1,wlOf(e).t),0);
@@ -320,7 +324,7 @@ function entryTitle(e,i){const T=(e.trades||[]).filter(t=>t.symbol);return T.len
 function dayGroup(d,X){
   X=[...X].sort((a,b)=>String(((a.trades||[])[0]||{}).entryTime||'').localeCompare(String(((b.trades||[])[0]||{}).entryTime||''))||String(a.id).localeCompare(String(b.id)));
   const t=sum(X,'net'),m=+sum(X,'micros').toFixed(4),f=sum(X,'fees'),c=X.reduce((a,e)=>{const w=wlOf(e);a.w+=w.w;a.l+=w.l;return a},{w:0,l:0}),im=X.reduce((a,e)=>a+(e.imgs||[]).length,0),tags=[...new Set(X.flatMap(e=>e.tags||[]))],k=tradeCount(X);
-  const sub=(e,i)=>{const tm=((e.trades||[])[0]||{}).entryTime;return `<div class="item row" data-edit="${e.id}"><div><b>${entryTitle(e,i)}</b>${tm?` <span class="tm">${esc(String(tm).slice(0,5))}</span>`:''}<div class="sub" style="margin:0">${n(e.accounts)>1?'×'+n(e.accounts)+' accounts · ':''}${n(e.micros)} micro${n(e.micros)==1?'':'s'} · fees ${money(n(e.fees))}${wlTxt(e)}${(e.tags||[]).length?' · '+esc(e.tags.join(', ')):''}${e.notes?' · ✎ notes':''}${(e.imgs||[]).length?' · 📷'+e.imgs.length:''}</div></div><div style="text-align:right;flex:none"><b class="${cls(n(e.net))}">${money(n(e.net),1)}</b>${cadLine(n(e.net),1,cls(n(e.net)))}</div></div>`};
+  const sub=(e,i)=>{const tm=((e.trades||[])[0]||{}).entryTime;return swp(e.id,`<div class="item row" data-edit="${e.id}"><div><b>${entryTitle(e,i)}</b>${tm?` <span class="tm">${esc(String(tm).slice(0,5))}</span>`:''}<div class="sub" style="margin:0">${n(e.accounts)>1?'×'+n(e.accounts)+' accounts · ':''}${n(e.micros)} micro${n(e.micros)==1?'':'s'} · fees ${money(n(e.fees))}${wlTxt(e)}${(e.tags||[]).length?' · '+esc(e.tags.join(', ')):''}${e.notes?' · ✎ notes':''}${(e.imgs||[]).length?' · 📷'+e.imgs.length:''}</div></div><div style="text-align:right;flex:none"><b class="${cls(n(e.net))}">${money(n(e.net),1)}</b>${cadLine(n(e.net),1,cls(n(e.net)))}</div></div>`)};
   return `<div class="dgrp${openDays.has(d)?' open':''}"><div class="item row dhead" data-dtog="${d}" role="button" aria-expanded="${openDays.has(d)}"><div><b>${fd(d,{weekday:'short',month:'short',day:'numeric'})}</b><span class="dcnt">${k} trade${k==1?'':'s'}</span><div class="sub" style="margin:0">${m} micro${m==1?'':'s'} · fees ${money(f)}${c.w||c.l?' · '+c.w+'W '+c.l+'L':''}${tags.length?' · '+esc(tags.join(', ')):''}${im?' · 📷'+im:''}</div></div><div class="row" style="gap:10px;flex:none"><div style="text-align:right"><b class="${cls(t)}">${money(t,1)}</b>${cadLine(t,1,cls(t))}</div><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div></div><div class="dbody"><div><div class="dlist">${X.map(sub).join('')}</div></div></div></div>`;
 }
 function cfmt(v){
@@ -347,6 +351,22 @@ function calHTML(E){
   const mt=Object.values(by).reduce((a,b)=>a+b,0);
   return `<div class="card${evc()}"><div class="row"><button class="x" data-cal="-1">‹</button><b>${cal.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><button class="x" data-cal="1">›</button></div><div class="row" style="margin:4px 0 10px"><span class="lbl">Month net</span><div style="text-align:right"><b class="${cls(mt)}">${odo('mnet',money(mt,1))}</b>${cadLine(mt,1,cls(mt))}</div></div><div class="cg cg5${evc()}">${'MTWTF'.split('').map(x=>`<div class="lbl" style="text-align:center">${x}</div>`).join('')}<div class="lbl" style="text-align:center">Week</div>${c}</div><div class="msg" style="margin:10px 0 0;font-size:12px">Right column: weekly total. Tap it to write that week's review. Weekend trades still count in the weekly total. Purple outline: US market holiday (solid = closed, dashed = early close, dotted = banks only).</div></div>`;
 }
+/* ---------- swipe left to delete ---------- */
+let swOpen=null,swT=null,swAt=0;
+function swClose(){if(swOpen){swOpen.style.transform='';swOpen=null}}
+document.addEventListener('touchstart',e=>{const it=e.target.closest('.swipe>.item');if(swOpen&&it!==swOpen&&!e.target.closest('.swdel'))swClose();if(!it||e.touches.length!=1){swT=null;return}
+  swT={el:it,x0:e.touches[0].clientX,y0:e.touches[0].clientY,base:it===swOpen?-92:0,x:it===swOpen?-92:0,lock:false,drag:false}},{passive:true});
+document.addEventListener('touchmove',e=>{if(!swT)return;const dx=e.touches[0].clientX-swT.x0,dy=e.touches[0].clientY-swT.y0;
+  if(!swT.lock){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;swT.lock=true;swT.drag=Math.abs(dx)>Math.abs(dy)*1.2}
+  if(!swT.drag)return;e.preventDefault();swT.x=Math.min(0,Math.max(-130,swT.base+dx));swT.el.style.transition='none';swT.el.style.transform='translateX('+swT.x+'px)'},{passive:false});
+document.addEventListener('touchend',()=>{if(!swT)return;const t=swT;swT=null;if(!t.drag)return;swAt=Date.now();t.el.style.transition='';
+  if(t.x<-46){t.el.style.transform='translateX(-92px)';swOpen=t.el}else{t.el.style.transform='';if(swOpen===t.el)swOpen=null}});
+function swDelete(id){const e=S.entries.find(v=>v.id==id);if(!e)return;swOpen=null;
+  const el=document.querySelector('[data-swdel="'+id+'"]');const w=el&&el.parentNode;
+  const go=()=>{S.entries=S.entries.filter(v=>v.id!=id);save();const y=getSc();render();setSc(y);
+    let undone=false;toastAct('Entry deleted. Tap here to undo.',()=>{undone=true;S.entries.push(e);save();const y2=getSc();render();setSc(y2);toast('Entry restored.')});
+    setTimeout(()=>{if(!undone)cleanImgs()},11000)};
+  if(w&&!noAnim()){w.style.transition='opacity .2s ease,max-height .25s ease';w.style.maxHeight=w.offsetHeight+'px';void w.offsetWidth;w.style.opacity='0';w.style.maxHeight='0';setTimeout(go,240)}else go()}
 /* ---------- weekly review ---------- */
 let rvk=null,rvRate=0,rvEdit=false;
 const RATE_TXT={1:'Rough week',2:'Below par',3:'Okay week',4:'Solid week',5:'Followed the plan perfectly'};
@@ -1250,8 +1270,11 @@ function csv(){
 function xcsv(){const rows=[['Date','Category','Amount','Note']];[...S.expenses].sort((a,b)=>a.date.localeCompare(b.date)).forEach(x=>rows.push([x.date,x.cat,x.amount,x.note||'']));dlf('netted-expenses.csv',rows.map(r=>r.map(q).join(',')).join('\n'),'text/csv')}
 
 document.addEventListener('click',e=>{
-  const g=e.target.closest('[data-tab],[data-act],[data-edit],[data-del],[data-side],[data-tag],[data-cat],[data-day],[data-cal],[data-xedit],[data-wedit],[data-basis],[data-wk],[data-mode],[data-emode],[data-pref],[data-acc],[data-rmimg],[data-viewimg],[data-res],[data-inc],[data-wrev],[data-rrate],[data-dtog],[data-sntag]');if(!g)return;
+  const g=e.target.closest('[data-tab],[data-act],[data-edit],[data-del],[data-side],[data-tag],[data-cat],[data-day],[data-cal],[data-xedit],[data-wedit],[data-basis],[data-wk],[data-mode],[data-emode],[data-pref],[data-acc],[data-rmimg],[data-viewimg],[data-res],[data-inc],[data-wrev],[data-rrate],[data-dtog],[data-sntag],[data-swdel]');if(!g)return;
   const D=g.dataset;
+  if(D.swdel){swDelete(D.swdel);return}
+  if(Date.now()-swAt<350)return;
+  if(swOpen){const was=swOpen;swClose();if(g===was||was.contains(g))return}
   if(D.tab){if(D.tab==tab){setSc(0);return}evUndo=null;tab=D.tab;renderNav();const a=$('#app');a.classList.add('out');setTimeout(()=>{render();a.classList.remove('out');fadeApp();setSc(0)},110);return}
   if(D.sntag){g.classList.toggle('on');return}
   if(D.dtog){const gp=g.parentNode,op=!gp.classList.contains('open');gp.classList.toggle('open',op);g.setAttribute('aria-expanded',op);if(op)openDays.add(D.dtog);else openDays.delete(D.dtog);return}
