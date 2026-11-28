@@ -218,6 +218,10 @@ const TAGS=['Followed plan','Overtraded','Revenge trade','FOMO','Early exit'],CA
 let S={entries:[],expenses:[],recon:{},rate:1.22,withdrawals:[],taxPct:25,fx:null,deductFees:true,mode:'pa',prefs:{},dev:{}},wd=null,tab='home',draft=null,xd=null,cal=new Date(),status='',rmon=null;
 try{Object.assign(S,JSON.parse(localStorage.getItem('futuresLedger')||'{}'))}catch(e){}
 const persist=()=>{try{localStorage.setItem('futuresLedger',JSON.stringify(S))}catch(e){}};
+function fixData(){let ch=false;
+  (S.entries||[]).forEach(e=>(e.trades||[]).forEach(t=>{if(!t.res&&(t.entry!==''&&t.entry!=null||t.entryTime)&&n(t.pnl)){const v=n(t.pnl)-n(t.qty)*n(S.rate);const r=v>0.004?'W':v<-0.004?'L':'';if(r){t.res=r;ch=true}}}));
+  const R=S.reviews;if(R)for(const k of Object.keys(R))if(!k.includes(':')){if(!R['eval:'+k])R['eval:'+k]=R[k];delete R[k];ch=true}
+  return ch}
 try{localStorage.removeItem('futuresLedgerKey')}catch(e){}
 const save=()=>{persist();if(typeof sess!=='undefined'&&sess)schedSync()};
 const n=v=>{v=parseFloat(String(v).replace(/[\u2212\u2013\u2014]/g,'-').replace(/[^0-9.\-]/g,''));return isNaN(v)?0:v};
@@ -229,6 +233,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const sum=(a,k)=>a.reduce((t,e)=>t+n(e[k]),0);
 const fd=(d,o)=>new Date(d+'T12:00').toLocaleDateString(undefined,o);
 rmon=today().slice(0,7);
+if(fixData())persist();
 
 const fxr=()=>n(S.fx)||0,cm=(v,sg)=>(v<0?'−':sg&&v>0?'+':'')+'C$'+Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 const cadLine=(v,sg,cl)=>fxr()?`<div class="cadl ${cl||''}">${cm(v*fxr(),sg)} CAD</div>`:'';
@@ -345,13 +350,14 @@ function calHTML(E){
 /* ---------- weekly review ---------- */
 let rvk=null,rvRate=0,rvEdit=false;
 const RATE_TXT={1:'Rough week',2:'Below par',3:'Okay week',4:'Solid week',5:'Followed the plan perfectly'};
-const revHas=k=>{const r=(S.reviews||{})[k];return !!(r&&(r.rate||['well','imp','focus'].some(f=>String(r[f]||'').trim())))};
+const rk=k=>(S.mode||'pa')+':'+k;
+const revHas=k=>{const r=(S.reviews||{})[rk(k)];return !!(r&&(r.rate||['well','imp','focus'].some(f=>String(r[f]||'').trim())))};
 function paintRev(){
   const ws=new Date(rvk+'T12:00'),we=new Date(ws.getFullYear(),ws.getMonth(),ws.getDate()+6),a=rvk,b=ymd(we),o={month:'short',day:'numeric'};
   const X=S.entries.filter(e=>inMode(e)&&e.date>=a&&e.date<=b),net=sum(X,'net'),G={};X.forEach(e=>{G[e.date]=(G[e.date]||0)+n(e.net)});
   const dv=Object.values(G),gd=dv.filter(v=>v>0).length,rd=dv.filter(v=>v<0).length,c=X.reduce((t,e)=>{const w=wlOf(e);t.w+=w.w;t.l+=w.l;return t},{w:0,l:0});
   const tg={};X.forEach(e=>(e.tags||[]).forEach(t=>{tg[t]=(tg[t]||0)+1}));const tags=Object.entries(tg).sort((x,y)=>y[1]-x[1]);
-  const R=(S.reviews||{})[rvk]||{},prev=(S.reviews||{})[ymd(new Date(ws.getFullYear(),ws.getMonth(),ws.getDate()-7))];
+  const R=(S.reviews||{})[rk(rvk)]||{},prev=(S.reviews||{})[rk(ymd(new Date(ws.getFullYear(),ws.getMonth(),ws.getDate()-7)))];
   const tl=(l,v,k)=>`<div class="tile"><div class="lbl">${l}</div><div class="${k||''}" style="font-size:15px;font-weight:600;margin-top:3px">${v}</div></div>`;
   const ta=(id,q,ph,v)=>`<label>${q}</label><textarea id="${id}" rows="3" placeholder="${ph}" style="line-height:1.5">${esc(v||'')}</textarea>`;
   const edit=rvEdit||!revHas(rvk),pen='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>';
@@ -719,6 +725,7 @@ function summary(o){
 }
 function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{const k=Math.min(1,1800/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85).split(',')[1])};i.onerror=()=>no({message:'Could not open that image.'});i.src=u})}
 let scanInto=false;
+const resOf=t=>{const v=n(t.pnl)-n(t.qty)*n(S.rate);return v>0.004?'W':v<-0.004?'L':''};
 async function scan(files){
   const into=scanInto&&!!draft;scanInto=false;
   if(!into){draft=newDraft();openSheet()}
@@ -732,7 +739,7 @@ async function scan(files){
     if(!T.length)throw {message:'No trades found in that screenshot.'};
     const gross=+T.reduce((t,x)=>t+n(x.pnl),0).toFixed(2),q=T.reduce((t,x)=>t+n(x.qty),0),shown=+T.reduce((t,x)=>t+Math.abs(n(x.commissions))+Math.abs(n(x.fees)),0).toFixed(2),mine=+(q*S.rate).toFixed(2);
     if(draft!==me)return;
-    Object.assign(draft,{date:r.date||draft.date||today(),basis:'net',net:+(gross-mine).toFixed(2),trades:T.map(t=>({symbol:t.symbol||'',side:/short|sell/i.test(t.side||'')?'Short':'Long',qty:t.qty??'',pnl:t.pnl??'',entry:t.entry??'',exit:t.exit??'',entryTime:t.entryTime||'',exitTime:t.exitTime||''}))});
+    Object.assign(draft,{date:r.date||draft.date||today(),basis:'net',net:+(gross-mine).toFixed(2),trades:T.map(t=>({symbol:t.symbol||'',side:/short|sell/i.test(t.side||'')?'Short':'Long',res:resOf(t),qty:t.qty??'',pnl:t.pnl??'',entry:t.entry??'',exit:t.exit??'',entryTime:t.entryTime||'',exitTime:t.exitTime||''}))});
     status='Read '+T.length+' trade'+(T.length==1?'':'s')+'. The P&L column is before fees, so fees were taken off to give your net.'+(shown?(Math.abs(shown-mine)<.05?' Fees match your screenshot ('+money(shown)+').':' Your screenshot shows '+money(shown)+' in commissions and fees, but your rate gives '+money(mine)+'. Check the fee per micro.'):'')+' Check the numbers before saving.';
     for(const f of [...files].slice(0,4)){if((draft.imgs||[]).length>=8)break;try{const v=await imgFromFile(f),id=uid();await imgPut(id,v);imgCache.set(id,v.url);(draft.imgs=draft.imgs||[]).push(id)}catch(x){}}
   }catch(e){status='!'+(e.message||'Could not read the screenshot.')+' You can still enter the day manually.'}
@@ -780,7 +787,7 @@ async function doLogin(){
 function applyRec(w){
   const k=w.kind+':'+w.id;
   if(w.kind=='settings'){if(w.deleted)return false;const d=w.data||{},before=stab(settingsObj());
-    if(d.rate!=null)S.rate=d.rate;if(d.taxPct!=null)S.taxPct=d.taxPct;if(d.deductFees!=null)S.deductFees=d.deductFees;if('fx' in d)S.fx=d.fx;if(d.recon)S.recon=d.recon;if(d.goals)S.goals=d.goals;if(d.evAccts)S.evAccts=d.evAccts;if(d.reviews)S.reviews=d.reviews;else if(d.goal!=null&&!S.goals)S.goals={pa:{t:d.goal}};
+    if(d.rate!=null)S.rate=d.rate;if(d.taxPct!=null)S.taxPct=d.taxPct;if(d.deductFees!=null)S.deductFees=d.deductFees;if('fx' in d)S.fx=d.fx;if(d.recon)S.recon=d.recon;if(d.goals)S.goals=d.goals;if(d.evAccts)S.evAccts=d.evAccts;if(d.reviews){S.reviews=d.reviews;fixData()}else if(d.goal!=null&&!S.goals)S.goals={pa:{t:d.goal}};
     const after=stab(settingsObj());sy.h[k]=hsh(after);return before!==after}
   if(w.kind=='prefs'){const before=stab(S.prefs||{});if(w.deleted){S.prefs={};delete sy.h[k]}else{S.prefs={...(w.data||{})};sy.h[k]=hsh(stab(S.prefs))}applyPrefs();return before!==stab(S.prefs||{})}
   const L=LISTS[w.kind];if(!L)return false;
@@ -1140,7 +1147,7 @@ function pdfWeekDoc(ws,E,IM){
     cols.forEach((c,i)=>{const cx=d.M+i*bw+bw/2,w=Math.min(bw*.55,54);if(c.v){const h=Math.max(2,Math.abs(c.v)/rg*ch),up=c.v>0;d.rect(cx-w/2,up?zy:zy-h,w,h,up?[95,175,125]:[220,110,95]);d.rtext(cx+sw0(pM(c.v,1),8)/2,up?zy+h+3:zy-h-9,pM(c.v,1),8,true,pCol(c.v))}d.text(cx-d.sw(c.l,8.5)/2,base-26,c.l,8.5,false,pGrey);if(c.s)d.text(cx-d.sw(c.s,7.5)/2,base-36,c.s,7.5,false,[150,150,150])});
     d.y=base-48;
   }
-  {const R=(S.reviews||{})[ymd(ws)];if(R&&(R.rate||['well','imp','focus'].some(f=>String(R[f]||'').trim()))){
+  {const R=(S.reviews||{})[rk(ymd(ws))];if(R&&(R.rate||['well','imp','focus'].some(f=>String(R[f]||'').trim()))){
     d.ensure(40);d.text(d.M,d.y-9,'Weekly review'+(R.rate?'  -  '+R.rate+' / 5':''),11,true);d.y-=18;
     [['What went well',R.well],['What to improve',R.imp],['Focus for next week',R.focus]].forEach(([h,t])=>{if(!String(t||'').trim())return;d.ensure(26);d.text(d.M+2,d.y-8,h.toUpperCase(),7,true,[120,120,120]);d.y-=12;
       String(t).split('\n').forEach(line=>{d.wrap(line||' ',d.W-2*d.M-12,9.5).forEach(l=>{d.ensure(13);d.text(d.M+4,d.y-9,l,9.5,false,[40,40,40]);d.y-=13})});d.y-=6});d.y-=6}}
@@ -1248,7 +1255,7 @@ document.addEventListener('click',e=>{
   if(D.tab){if(D.tab==tab){setSc(0);return}evUndo=null;tab=D.tab;renderNav();const a=$('#app');a.classList.add('out');setTimeout(()=>{render();a.classList.remove('out');fadeApp();setSc(0)},110);return}
   if(D.sntag){g.classList.toggle('on');return}
   if(D.dtog){const gp=g.parentNode,op=!gp.classList.contains('open');gp.classList.toggle('open',op);g.setAttribute('aria-expanded',op);if(op)openDays.add(D.dtog);else openDays.delete(D.dtog);return}
-  if(D.wrev){rvk=D.wrev;rvRate=((S.reviews||{})[rvk]||{}).rate||0;rvEdit=false;draft=null;status='';openSheet();paintRev();stag();return}
+  if(D.wrev){rvk=D.wrev;rvRate=((S.reviews||{})[rk(rvk)]||{}).rate||0;rvEdit=false;draft=null;status='';openSheet();paintRev();stag();return}
   if(D.rrate){rvRate=rvRate==+D.rrate?0:+D.rrate;[...g.parentNode.children].forEach(x=>x.classList.toggle('on',+x.dataset.rrate==rvRate));return}
   if(D.inc){if(incSel.has(D.inc))incSel.delete(D.inc);else incSel.add(D.inc);paintInc();return}
   if(D.cal){cal=new Date(cal.getFullYear(),cal.getMonth()+ +D.cal,1);render();fadeApp();return}
@@ -1319,12 +1326,12 @@ document.addEventListener('click',e=>{
   else if(a=='incnone'){incSel=new Set();paintInc()}
   else if(a=='incsave'){const x=accOf(incAcct);if(x){x.hist=[{s:x.start||null,sel:x.sel,sf:x.selFrom}].concat(x.hist||[]).slice(0,8);x.sel=[...incSel].sort();x.selFrom=today();save();closeSheet();goalSwap()}}
   else if(a=='rsave'){const r={rate:rvRate||0,well:$('#r-well').value,imp:$('#r-imp').value,focus:$('#r-focus').value,t:Date.now()};S.reviews=S.reviews||{};
-    const keep=r.rate||[r.well,r.imp,r.focus].some(x=>x.trim());if(keep)S.reviews[rvk]=r;else delete S.reviews[rvk];save();render();if(keep){rvEdit=false;paintRev();stag();$('#pane').scrollTop=0;toast('Weekly review saved.')}else closeSheet()}
-  else if(a=='redit'){rvEdit=true;rvRate=((S.reviews||{})[rvk]||{}).rate||0;paintRev();stag()}
+    const keep=r.rate||[r.well,r.imp,r.focus].some(x=>x.trim());if(keep)S.reviews[rk(rvk)]=r;else delete S.reviews[rk(rvk)];save();render();if(keep){rvEdit=false;paintRev();stag();$('#pane').scrollTop=0;toast('Weekly review saved.')}else closeSheet()}
+  else if(a=='redit'){rvEdit=true;rvRate=((S.reviews||{})[rk(rvk)]||{}).rate||0;paintRev();stag()}
   else if(a=='sumnote'){const e=S.entries.find(v=>v.id==sumEntry);if(!e)return;$('#sumnote').innerHTML=`<div class="card"><div class="lbl" style="margin-bottom:8px">Journal note</div><textarea id="sn-text" rows="5" placeholder="How did it go? Setups, mistakes, how it felt. Start a line with - for a bullet." style="line-height:1.5">${esc(e.notes||'')}</textarea><div class="lbl" style="margin:12px 0 6px">Tags</div><div>${TAGS.map(t=>`<button class="chip ${(e.tags||[]).includes(t)?'on':''}" data-sntag="${t}">${t}</button>`).join('')}</div><button class="btn blue" data-act="snsave" style="margin-top:8px">Save note</button></div>`;const ta=$('#sn-text');if(ta)ta.focus()}
   else if(a=='snsave'){const e=S.entries.find(v=>v.id==sumEntry);if(!e)return;e.notes=$('#sn-text').value;e.tags=[...document.querySelectorAll('[data-sntag].on')].map(b=>b.dataset.sntag);save();render();summary(e);toast('Note saved.')}
   else if(a=='rcancel'){rvEdit=false;paintRev();stag()}
-  else if(a=='rdel'){if(!g._c){g._c=1;g.textContent='Tap again to delete this review';return}S.reviews=S.reviews||{};delete S.reviews[rvk];save();closeSheet();render()}
+  else if(a=='rdel'){if(!g._c){g._c=1;g.textContent='Tap again to delete this review';return}S.reviews=S.reviews||{};delete S.reviews[rk(rvk)];save();closeSheet();render()}
   else if(a=='tgfees'){S.deductFees=(S.deductFees===false);save();render()}
   else if(a=='csvimp')$('#csvin').click();
   else if(a=='close'||a=='done')closeSheet();
