@@ -71,6 +71,7 @@ label{display:block;color:var(--mut);font-size:12px;margin:10px 0 4px}
 .dlist .item b{font-size:15px}.dlist .tm{color:var(--mut);font-weight:500;font-size:13px}
 .swipe{position:relative;overflow:hidden;isolation:isolate;border-top:1px solid var(--line)}.swipe:first-child{border-top:0}.swipe>.item{position:relative;z-index:1;border-top:0;background:var(--card);transition:transform .22s cubic-bezier(.2,.8,.2,1);touch-action:pan-y}
 .card.ev .swipe>.item,.card.sm .swipe>.item{background:transparent}
+@media (hover:hover) and (pointer:fine){.swipe>.swdel{display:none}}
 .swdel{position:absolute;right:0;top:6px;bottom:6px;width:92px;border:0;border-radius:12px;background:var(--dn);color:#fff;font:inherit;font-weight:650;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px}
 .cg5{grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,1.3fr);gap:5px}
 .cg5 .cd{font-size:16px;font-weight:600;aspect-ratio:1/1.05}.cg5 .cd small{font-size:11px;font-weight:600;color:var(--tx);opacity:.8;margin-top:2px}
