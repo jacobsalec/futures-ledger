@@ -216,6 +216,7 @@ const TAGS=['Followed plan','Overtraded','Revenge trade','FOMO','Early exit'],CA
 let S={entries:[],expenses:[],recon:{},rate:1.22,withdrawals:[],taxPct:25,fx:null,deductFees:true,mode:'pa',prefs:{},dev:{}},wd=null,tab='home',draft=null,xd=null,cal=new Date(),status='',rmon=null;
 try{Object.assign(S,JSON.parse(localStorage.getItem('futuresLedger')||'{}'))}catch(e){}
 const persist=()=>{try{localStorage.setItem('futuresLedger',JSON.stringify(S))}catch(e){}};
+try{localStorage.removeItem('futuresLedgerKey')}catch(e){}
 const save=()=>{persist();if(typeof sess!=='undefined'&&sess)schedSync()};
 const n=v=>{v=parseFloat(String(v).replace(/[\u2212\u2013\u2014]/g,'-').replace(/[^0-9.\-]/g,''));return isNaN(v)?0:v};
 const money=(v,sign)=>{const a=Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});return (v<0?'−':sign&&v>0?'+':'')+'$'+a};
@@ -714,11 +715,10 @@ function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(f
 async function scan(files){
   draft=newDraft();status='Reading your screenshot…';openSheet();paint(1);
   try{
-    let key=localStorage.getItem('futuresLedgerKey');if(!key){key=(prompt('Paste your Anthropic API key (stored only on this device):')||'').trim();if(!key)throw {message:'An API key is needed to read screenshots.'};localStorage.setItem('futuresLedgerKey',key)}
-    const prompt2=`These are screenshots of a futures trading terminal's trade history for one day. Each row is one trade. Columns include Contract (the symbol), Size (number of contracts), Entry Time, Exit Time, Entry Price, Exit Price, P&L (before commissions and fees), Commissions, Fees and Direction (Long or Short). Return ONLY JSON: {"date":"YYYY-MM-DD taken from the entry time, or null","trades":[{"symbol":"","side":"Long|Short","qty":0,"entry":0,"exit":0,"entryTime":"","exitTime":"","pnl":0,"commissions":0,"fees":0}]}. Use plain numbers (remove $ and commas, keep the minus sign on losses). Copy what is shown exactly, use null for anything not visible, never guess, and include every row once.`;
-    const imgs=await Promise.all([...files].map(shrink));
-    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:3000,messages:[{role:'user',content:[...imgs.map(d=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:d}})),{type:'text',text:prompt2}]}]})});
-    const j=await res.json();if(!res.ok){if(res.status==401)localStorage.removeItem('futuresLedgerKey');throw {message:(j.error&&j.error.message)||'Request failed.'}}
+    if(!sess)throw {message:'Sign in to read screenshots.'};
+    const imgs=await Promise.all([...files].slice(0,4).map(shrink));
+    const res=await authFetch('/functions/v1/read-screenshot',{method:'POST',body:JSON.stringify({images:imgs})});
+    const j=await res.json().catch(()=>({}));if(!res.ok)throw {message:j.error||'Could not read the screenshot right now.'};
     const r=JSON.parse(j.content.map(c=>c.text||'').join('').match(/\{[\s\S]*\}/)[0]),T=r.trades||[];
     if(!T.length)throw {message:'No trades found in that screenshot.'};
     const gross=+T.reduce((t,x)=>t+n(x.pnl),0).toFixed(2),q=T.reduce((t,x)=>t+n(x.qty),0),shown=+T.reduce((t,x)=>t+Math.abs(n(x.commissions))+Math.abs(n(x.fees)),0).toFixed(2),mine=+(q*S.rate).toFixed(2);
@@ -735,7 +735,7 @@ const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let sess=lsGet(K_SESS,null),sy=lsGet(K_SYNC,{since:null,h:{}}),syncing=false,syncErr='',syncT=null;
 function stab(o){if(Array.isArray(o))return '['+o.map(stab).join(',')+']';if(o&&typeof o=='object')return '{'+Object.keys(o).filter(k=>o[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+stab(o[k])).join(',')+'}';return JSON.stringify(o)}
 function hsh(s){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0,c;i<s.length;i++){c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(36)}
-function settingsObj(){const o={rate:S.rate,taxPct:S.taxPct,deductFees:S.deductFees!==false,fx:S.fx??null,recon:S.recon||{},goals:S.goals||{},evAccts:S.evAccts||null,reviews:S.reviews||{}};if(S.syncKey){const k=localStorage.getItem('futuresLedgerKey');if(k)o.apiKey=k}return o}
+function settingsObj(){const o={rate:S.rate,taxPct:S.taxPct,deductFees:S.deductFees!==false,fx:S.fx??null,recon:S.recon||{},goals:S.goals||{},evAccts:S.evAccts||null,reviews:S.reviews||{}};return o}
 function items(){const m={};[['entry','entries'],['expense','expenses'],['payout','withdrawals']].forEach(([kd,L])=>S[L].forEach(e=>{if(!e.id)e.id=uid();m[kd+':'+e.id]=e}));m['settings:main']=settingsObj();if(S.prefs&&Object.keys(S.prefs).length)m['prefs:main']=S.prefs;return m}
 function pendingCount(){const c=items();let n=0;for(const k in c)if(sy.h[k]!==hsh(stab(c[k])))n++;for(const k in sy.h)if(!(k in c))n++;return n}
 function syncLabel(){if(!sess)return 'Not signed in';if(syncing)return 'Syncing…';if(syncErr)return syncErr;const p=pendingCount();return (p?p+' change'+(p==1?'':'s')+' waiting · ':'')+(sy.last?'Synced '+new Date(sy.last).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Not synced yet')}
@@ -770,7 +770,6 @@ function applyRec(w){
   const k=w.kind+':'+w.id;
   if(w.kind=='settings'){if(w.deleted)return false;const d=w.data||{},before=stab(settingsObj());
     if(d.rate!=null)S.rate=d.rate;if(d.taxPct!=null)S.taxPct=d.taxPct;if(d.deductFees!=null)S.deductFees=d.deductFees;if('fx' in d)S.fx=d.fx;if(d.recon)S.recon=d.recon;if(d.goals)S.goals=d.goals;if(d.evAccts)S.evAccts=d.evAccts;if(d.reviews)S.reviews=d.reviews;else if(d.goal!=null&&!S.goals)S.goals={pa:{t:d.goal}};
-    if(d.apiKey){S.syncKey=true;if(!localStorage.getItem('futuresLedgerKey'))localStorage.setItem('futuresLedgerKey',d.apiKey)}
     const after=stab(settingsObj());sy.h[k]=hsh(after);return before!==after}
   if(w.kind=='prefs'){const before=stab(S.prefs||{});if(w.deleted){S.prefs={};delete sy.h[k]}else{S.prefs={...(w.data||{})};sy.h[k]=hsh(stab(S.prefs))}applyPrefs();return before!==stab(S.prefs||{})}
   const L=LISTS[w.kind];if(!L)return false;
@@ -1320,7 +1319,6 @@ document.addEventListener('click',e=>{
   else if(a=='csv')csv();else if(a=='xcsv')xcsv();
   else if(a=='backup')dlf('netted-backup-'+today()+'.json',JSON.stringify(S),'application/json');
   else if(a=='restore')$('#bk').click();
-  else if(a=='key'){const k=(prompt('Paste your Anthropic API key (stored only on this device):')||'').trim();if(k){localStorage.setItem('futuresLedgerKey',k);if(sess){S.syncKey=confirm('Also save this key in your private account so your other devices have it?');save()}}}
   else if(a=='login')doLogin();else if(a=='syncnow')syncNow();else if(a=='signout')signOut()
   else if(a=='delete'){if(!draft._c){draft._c=1;g.textContent='Tap again to confirm delete';g.style.color='var(--dn)'}else{S.entries=S.entries.filter(v=>v.id!=draft.id);save();closeSheet();render();cleanImgs()}}
   else if(a=='xdelete'){if(!xd._c){xd._c=1;g.textContent='Tap again to confirm delete';g.style.color='var(--dn)'}else{S.expenses=S.expenses.filter(v=>v.id!=xd.id);save();closeSheet();render()}}
