@@ -74,6 +74,8 @@ label{display:block;color:var(--mut);font-size:12px;margin:10px 0 4px}
 .cg5 .cw{cursor:pointer;gap:2px;padding:4px 2px;font-size:10.5px}.cg5 .cw b{font-size:11.5px}
 .cw .rv{font-style:normal;font-size:10px;font-weight:600;color:var(--blu);white-space:nowrap}.cw .rv.on{color:var(--up)}
 .rate{display:flex;gap:6px}.rate button{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--mut);font:inherit;font-weight:600}.rate button.on{background:var(--blu);border-color:var(--blu);color:var(--btntx,#fff)}
+.rdots{display:flex;gap:5px}.rdots span{width:26px;height:8px;border-radius:4px;background:var(--line)}.rdots span.on{background:var(--blu)}
+.rvsec .lbl{margin-bottom:6px}.rvsec .notes{margin-top:0}
 .rvq{font-size:13px;color:var(--mut);margin:-2px 0 6px}.cd.pick{background:var(--blu);border-color:var(--blu);color:var(--btntx,#fff)}.cd.pick small{color:var(--btntx,#fff)}.cd.off{opacity:.3;cursor:default}
 .cd.up{background:var(--upbg,rgba(70,160,100,.3))}.cd.dn{background:var(--dnbg,rgba(210,90,70,.3))}.cd.td{outline:1.5px solid var(--blu)}
 @keyframes fi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -337,7 +339,8 @@ function calHTML(E){
   return `<div class="card${evc()}"><div class="row"><button class="x" data-cal="-1">‹</button><b>${cal.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><button class="x" data-cal="1">›</button></div><div class="row" style="margin:4px 0 10px"><span class="lbl">Month net</span><div style="text-align:right"><b class="${cls(mt)}">${odo('mnet',money(mt,1))}</b>${cadLine(mt,1,cls(mt))}</div></div><div class="cg cg5${evc()}">${'MTWTF'.split('').map(x=>`<div class="lbl" style="text-align:center">${x}</div>`).join('')}<div class="lbl" style="text-align:center">Week</div>${c}</div><div class="msg" style="margin:10px 0 0;font-size:12px">Right column: weekly total. Tap it to write that week's review. Weekend trades still count in the weekly total. Purple outline: US market holiday (solid = closed, dashed = early close, dotted = banks only).</div></div>`;
 }
 /* ---------- weekly review ---------- */
-let rvk=null,rvRate=0;
+let rvk=null,rvRate=0,rvEdit=false;
+const RATE_TXT={1:'Rough week',2:'Below par',3:'Okay week',4:'Solid week',5:'Followed the plan perfectly'};
 const revHas=k=>{const r=(S.reviews||{})[k];return !!(r&&(r.rate||['well','imp','focus'].some(f=>String(r[f]||'').trim())))};
 function paintRev(){
   const ws=new Date(rvk+'T12:00'),we=new Date(ws.getFullYear(),ws.getMonth(),ws.getDate()+6),a=rvk,b=ymd(we),o={month:'short',day:'numeric'};
@@ -347,17 +350,22 @@ function paintRev(){
   const R=(S.reviews||{})[rvk]||{},prev=(S.reviews||{})[ymd(new Date(ws.getFullYear(),ws.getMonth(),ws.getDate()-7))];
   const tl=(l,v,k)=>`<div class="tile"><div class="lbl">${l}</div><div class="${k||''}" style="font-size:15px;font-weight:600;margin-top:3px">${v}</div></div>`;
   const ta=(id,q,ph,v)=>`<label>${q}</label><textarea id="${id}" rows="3" placeholder="${ph}" style="line-height:1.5">${esc(v||'')}</textarea>`;
-  $('#pane').innerHTML=`<div class="row"><b style="font-size:20px">Weekly review</b><button class="x" data-act="close">✕</button></div>
+  const edit=rvEdit||!revHas(rvk),pen='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>';
+  const sec=(l,c,v)=>String(v||'').trim()?`<div class="card rvsec"><div class="lbl" style="color:${c}">${l}</div><div class="notes">${notesHTML(v)}</div></div>`:'';
+  const viewBody=()=>`${R.rate?`<div class="card"><div class="row"><span class="lbl">Your rating</span><b>${R.rate} / 5</b></div><div class="row" style="margin-top:10px"><div class="rdots">${[1,2,3,4,5].map(k=>`<span class="${k<=R.rate?'on':''}"></span>`).join('')}</div><span class="sub" style="margin:0">${RATE_TXT[R.rate]}</span></div></div>`:''}
+  ${sec('What went well','var(--up)',R.well)}${sec('What to improve','var(--dn)',R.imp)}${sec('Focus for next week','var(--blu)',R.focus)}
+  ${R.t?`<div class="msg" style="text-align:center;font-size:12px">Saved ${new Date(R.t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</div>`:''}`;
+  $('#pane').innerHTML=`<div class="row"><b style="font-size:20px">Weekly review</b><div class="row" style="gap:2px">${edit?'':`<button class="editbtn" data-act="redit">${pen} Edit</button>`}<button class="x" data-act="close">✕</button></div></div>
   <div class="sub">${ws.toLocaleDateString(undefined,o)} – ${we.toLocaleDateString(undefined,o)} · ${modeName(S.mode)} account</div>
   <div class="card${evc()}" style="text-align:center"><div class="lbl">Week net</div><div class="big ${cls(net)}">${money(net,1)}</div>${cadLine(net,1,cls(net))}
   <div class="grid g3" style="margin-top:12px;text-align:left">${tl('Days traded',dv.length)}${tl('Green / red',gd+' / '+rd)}${tl('Trades W / L',c.w+c.l?c.w+' / '+c.l:'—')}</div>
   ${tags.length?`<div class="msg" style="margin:10px 0 0">Tags: ${tags.map(([t,k])=>esc(t)+(k>1?' ×'+k:'')).join(' · ')}</div>`:''}</div>
   ${prev&&String(prev.focus||'').trim()?`<div class="card"><div class="lbl" style="margin-bottom:4px">Your focus for this week</div><div class="notes">${notesHTML(prev.focus)}</div></div>`:''}
-  <label>How did you trade this week?</label><div class="rate">${[1,2,3,4,5].map(k=>`<button data-rrate="${k}" class="${rvRate==k?'on':''}">${k}</button>`).join('')}</div><div class="rvq" style="margin-top:6px">1 = rough week, 5 = followed the plan perfectly</div>
+  ${edit?`<label>How did you trade this week?</label><div class="rate">${[1,2,3,4,5].map(k=>`<button data-rrate="${k}" class="${rvRate==k?'on':''}">${k}</button>`).join('')}</div><div class="rvq" style="margin-top:6px">1 = rough week, 5 = followed the plan perfectly</div>
   ${ta('r-well','What went well','Setups that worked, rules you followed…',R.well)}
   ${ta('r-imp','What to improve','Mistakes, rules you broke, what cost you money…',R.imp)}
   ${ta('r-focus','Focus for next week','One or two things to work on. It shows at the top of next week\'s review.',R.focus)}
-  <div class="stack" style="margin-top:16px"><button class="btn blue" data-act="rsave">Save review</button>${revHas(rvk)?'<button class="btn alt" data-act="rdel" style="color:var(--dn)">Delete review</button>':''}</div>`;
+  <div class="stack" style="margin-top:16px"><button class="btn blue" data-act="rsave">Save review</button>${revHas(rvk)?'<button class="btn alt" data-act="rcancel">Cancel</button><button class="btn alt" data-act="rdel" style="color:var(--dn)">Delete review</button>':''}</div>`:viewBody()}`;
 }
 function chartHTML(A){
   const vals=[0],dts=[A[0].date];let c=0;A.forEach(e=>{c+=n(e.net);vals.push(c);dts.push(e.date)});
@@ -1228,7 +1236,7 @@ document.addEventListener('click',e=>{
   const D=g.dataset;
   if(D.tab){if(D.tab==tab){setSc(0);return}evUndo=null;tab=D.tab;renderNav();const a=$('#app');a.classList.add('out');setTimeout(()=>{render();a.classList.remove('out');fadeApp();setSc(0)},110);return}
   if(D.dtog){const gp=g.parentNode,op=!gp.classList.contains('open');gp.classList.toggle('open',op);g.setAttribute('aria-expanded',op);if(op)openDays.add(D.dtog);else openDays.delete(D.dtog);return}
-  if(D.wrev){rvk=D.wrev;rvRate=((S.reviews||{})[rvk]||{}).rate||0;draft=null;status='';openSheet();paintRev();stag();return}
+  if(D.wrev){rvk=D.wrev;rvRate=((S.reviews||{})[rvk]||{}).rate||0;rvEdit=false;draft=null;status='';openSheet();paintRev();stag();return}
   if(D.rrate){rvRate=rvRate==+D.rrate?0:+D.rrate;[...g.parentNode.children].forEach(x=>x.classList.toggle('on',+x.dataset.rrate==rvRate));return}
   if(D.inc){if(incSel.has(D.inc))incSel.delete(D.inc);else incSel.add(D.inc);paintInc();return}
   if(D.cal){cal=new Date(cal.getFullYear(),cal.getMonth()+ +D.cal,1);render();fadeApp();return}
@@ -1298,7 +1306,9 @@ document.addEventListener('click',e=>{
   else if(a=='incnone'){incSel=new Set();paintInc()}
   else if(a=='incsave'){const x=accOf(incAcct);if(x){x.hist=[{s:x.start||null,sel:x.sel,sf:x.selFrom}].concat(x.hist||[]).slice(0,8);x.sel=[...incSel].sort();x.selFrom=today();save();closeSheet();goalSwap()}}
   else if(a=='rsave'){const r={rate:rvRate||0,well:$('#r-well').value,imp:$('#r-imp').value,focus:$('#r-focus').value,t:Date.now()};S.reviews=S.reviews||{};
-    if(r.rate||[r.well,r.imp,r.focus].some(x=>x.trim()))S.reviews[rvk]=r;else delete S.reviews[rvk];save();closeSheet();render();toast('Weekly review saved.')}
+    const keep=r.rate||[r.well,r.imp,r.focus].some(x=>x.trim());if(keep)S.reviews[rvk]=r;else delete S.reviews[rvk];save();render();if(keep){rvEdit=false;paintRev();stag();$('#pane').scrollTop=0;toast('Weekly review saved.')}else closeSheet()}
+  else if(a=='redit'){rvEdit=true;rvRate=((S.reviews||{})[rvk]||{}).rate||0;paintRev();stag()}
+  else if(a=='rcancel'){rvEdit=false;paintRev();stag()}
   else if(a=='rdel'){if(!g._c){g._c=1;g.textContent='Tap again to delete this review';return}S.reviews=S.reviews||{};delete S.reviews[rvk];save();closeSheet();render()}
   else if(a=='tgfees'){S.deductFees=(S.deductFees===false);save();render()}
   else if(a=='csvimp')$('#csvin').click();
