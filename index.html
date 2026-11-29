@@ -247,9 +247,11 @@ const fd=(d,o)=>new Date(d+'T12:00').toLocaleDateString(undefined,o);
 rmon=today().slice(0,7);
 if(fixData())persist();
 
-const fxr=()=>n(S.fx)||0,cm=(v,sg)=>(v<0?'−':sg&&v>0?'+':'')+'C$'+Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
-const cadLine=(v,sg,cl)=>fxr()?`<div class="cadl ${cl||''}">${cm(v*fxr(),sg)} CAD</div>`:'';
-const fxNote=()=>`<div class="msg" style="margin:8px 0 0;font-size:12px">${fxr()?'CAD uses the same USD to CAD rate as Payouts ('+fxr().toFixed(4)+').':'CAD amounts appear once an exchange rate is loaded. Open Payouts, or check your connection.'}</div>`;
+const CURS={USD:['$','US dollar'],CAD:['C$','Canadian dollar'],GBP:['£','British pound'],EUR:['€','Euro'],AUD:['A$','Australian dollar'],NZD:['NZ$','New Zealand dollar'],CHF:['CHF ','Swiss franc'],SGD:['S$','Singapore dollar']};
+const HC=()=>{const c=S.prefs&&S.prefs.cur;return CURS[c]?c:(n(S.fx)||(S.withdrawals||[]).length?'CAD':'USD')},U=()=>HC()=='USD';
+const fxr=()=>U()?0:n(S.fx)||0,cm=(v,sg)=>(v<0?'−':sg&&v>0?'+':'')+CURS[HC()][0]+Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const cadLine=(v,sg,cl)=>fxr()?`<div class="cadl ${cl||''}">${cm(v*fxr(),sg)} ${HC()}</div>`:'';
+const fxNote=()=>U()?'':`<div class="msg" style="margin:8px 0 0;font-size:12px">${fxr()?HC()+' uses the same USD to '+HC()+' rate as Payouts ('+fxr().toFixed(4)+').':HC()+' amounts appear once an exchange rate is loaded.'}</div>`;
 const odo=(k,t)=>`<span class="odo" data-k="${k}" data-v="${esc(t)}">${t}</span>`,lastVal={};
 const digitsOf=t=>String(t).replace(/[^0-9]/g,'').split('').map(Number),numOf=t=>{const v=parseFloat(String(t).replace(/−/g,'-').replace(/[^0-9.\-]/g,''));return isNaN(v)?0:v};
 const ROWS=[...Array(30)].map((_,j)=>'<i>'+(j%10)+'</i>').join(''),HH=1.15;
@@ -308,7 +310,7 @@ function render(){
   if(tab=='home'){const tn=sum(E.filter(e=>e.date==t),'net');
     const desk=matchMedia('(min-width:1000px)').matches,BTNS='<div class="stack"><button class="btn blue" data-act="manual">Add Trade</button><button class="btn out" data-act="scan">Read from screenshot</button><button class="btn alt" data-act="exp">Add expense</button></div>';
     h=`${hdr('<img class="logo logo-w" src="netted-logo.png" alt="Netted"><img class="logo logo-d" src="netted-logo-dark.png" alt="Netted">',1)}<div class="sub">${new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})} · <span class="syncs">${esc(syncLabel())}</span></div>
-    <div class="card${evc()}"><div class="lbl">Today, net</div><div class="big dual ${cls(tn)}"><span>${odo('today',money(tn,1))}</span>${fxr()?`<span class="dc">${cm(tn*fxr(),1)} CAD</span>`:''}</div></div>
+    <div class="card${evc()}"><div class="lbl">Today, net</div><div class="big dual ${cls(tn)}"><span>${odo('today',money(tn,1))}</span>${fxr()?`<span class="dc">${cm(tn*fxr(),1)} ${HC()}</span>`:''}</div></div>
     <div class="grid"><div class="card${evc()}"><div class="lbl">This month</div><div class="mid ${cls(net(ym))}">${odo('month',money(net(ym),1))}</div>${cadLine(net(ym),1,cls(net(ym)))}</div>
     <div class="card${evc()}"><div class="lbl">This year</div><div class="mid ${cls(net(y))}">${odo('year',money(net(y),1))}</div>${cadLine(net(y),1,cls(net(y)))}</div></div>${desk?'':BTNS.replace('class="stack"','class="stack" style="margin:12px 0 0"')}${goalHTML(E)}${fxNote()}
     ${desk?'<div style="height:14px"></div>'+BTNS:''}
@@ -351,7 +353,7 @@ function calHTML(E){
     const vals=inM.map(d=>by[ymd(d)]).filter(v=>v!==undefined);
     if(days.slice(0,5).some(d=>d.getMonth()==m)||vals.length){
       wn++;
-      days.slice(0,5).forEach(d=>{if(d.getMonth()!=m){c+='<div></div>';return}const k=ymd(d),v=by[k];c+=`<div class="cd ${v===undefined?'':v>0?'up':v<0?'dn':''}${k==today()?' td':''}${HC(k)}" data-day="${k}">${d.getDate()}${v===undefined?'':`<small>${cfmt(v)}</small>`}</div>`});
+      days.slice(0,5).forEach(d=>{if(d.getMonth()!=m){c+='<div></div>';return}const k=ymd(d),v=by[k];c+=`<div class="cd ${v===undefined?'':v>0?'up':v<0?'dn':''}${k==today()?' td':''}${HCL(k)}" data-day="${k}">${d.getDate()}${v===undefined?'':`<small>${cfmt(v)}</small>`}</div>`});
       const t=vals.length?vals.reduce((a,b)=>a+b,0):undefined,wk=ymd(ws),has=revHas(wk);
       c+=`<div class="cw ${t===undefined?'':t>0?'up':t<0?'dn':''}" data-wrev="${wk}" role="button" aria-label="Week ${wn} review"><span>Wk ${wn}</span>${t===undefined?'':`<b>${cfmt(t)}</b>`}<i class="rv${has?' on':''}">${has?'✓ Review':'+ Review'}</i></div>`;
     }
@@ -377,6 +379,19 @@ function swDelete(id){const e=S.entries.find(v=>v.id==id);if(!e)return;swOpen=nu
     setTimeout(()=>{if(!undone)cleanImgs()},11000)};
   if(w&&!noAnim()){w.style.transition='opacity .2s ease,max-height .25s ease';w.style.maxHeight=w.offsetHeight+'px';void w.offsetWidth;w.style.opacity='0';w.style.maxHeight='0';setTimeout(go,240)}else go()}
 function reSheet(){if(!sheetDay||!$('#sheet').classList.contains('open')||draft||wd||xd)return;const d=sheetDay;if(HOLI(d))holidayView(d);else if(S.entries.some(e=>e.date==d&&inMode(e)))dayList(d);else closeSheet()}
+function paintFb(){$('#pane').innerHTML=`<div class="row"><b style="font-size:20px">Send feedback</b><button class="x" data-act="close">✕</button></div>
+  <div class="sub" style="margin:6px 0 12px">Tell us what broke, what's confusing, or what you wish Netted did.</div>
+  <div>${['Bug','Idea','Something else'].map((t,i)=>`<button class="chip${i==0?' on':''}" data-fbk="${t}">${t}</button>`).join('')}</div>
+  <textarea id="fb-text" rows="6" placeholder="What happened? What did you expect? The more detail the better." style="line-height:1.5;margin-top:8px"></textarea>
+  <div class="msg" id="fb-msg">Your app version and device type are sent with it, to help fix bugs. No trades are included.</div>
+  <div class="stack" style="margin-top:12px"><button class="btn blue" data-act="fbsend">Send feedback</button></div>`;stag()}
+async function sendFb(){const tx=$('#fb-text').value.trim(),m=$('#fb-msg');if(tx.length<3){m.className='msg err';m.textContent='Write a few words first.';$('#fb-text').focus();return}
+  const k=(document.querySelector('[data-fbk].on')||{}).dataset?.fbk||'Bug';m.className='msg';m.textContent='Sending…';
+  try{if(!sess)throw new Error('Sign in to send feedback.');
+    const r=await authFetch('/rest/v1/feedback',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({user_id:sess.uid,kind:k,message:tx.slice(0,5000),info:{ua:navigator.userAgent.slice(0,300),w:innerWidth,h:innerHeight,mode:S.mode,cur:HC(),entries:S.entries.length,standalone:!!(navigator.standalone||matchMedia('(display-mode: standalone)').matches)}})});
+    if(!r.ok)throw new Error('Could not send it right now. Try again in a minute.');closeSheet();toast('Thanks! Your feedback was sent.')}
+  catch(e){m.className='msg err';m.textContent=isNet(e)?"You're offline. Try again when you're connected.":e.message}}
+document.addEventListener('change',e=>{if(e.target.id!=='p-cur')return;S.prefs=S.prefs||{};S.prefs.cur=e.target.value;S.fx=null;fxTried=false;save();const y=getSc();render();setSc(y);if(!U())refreshFx();toast(U()?'Showing US dollars only.':'Showing amounts in '+HC()+' too.')});
 /* ---------- weekly review ---------- */
 let rvk=null,rvRate=0,rvEdit=false;
 const RATE_TXT={1:'Rough week',2:'Below par',3:'Okay week',4:'Solid week',5:'Followed the plan perfectly'};
@@ -550,7 +565,7 @@ function taxHTML(E,y){
   const yrs=[...new Set([...E.map(e=>e.date.slice(0,4)),...S.expenses.map(e=>e.date.slice(0,4)),...S.withdrawals.map(e=>e.date.slice(0,4))])].sort().reverse();if(!yrs.length)yrs.push(y);
   let h=`${hdr('Tax summary',0)}<div class="sub">Payouts, expenses and tax set-aside by year</div><div class="card"><div class="row"><span>Subtract PA trading fees from payouts</span><button class="chip ${S.deductFees===false?'':'on'}" data-act="tgfees" style="margin:0">${S.deductFees===false?'Off':'On'}</button></div><div class="msg" style="margin:6px 0 0">Fees and commissions from Eval and Sim trades never count toward taxes or payouts.</div></div>`+yrs.map(yr=>{
     const L=E.filter(e=>e.date.startsWith(yr)),f=S.deductFees===false?0:sum(L.filter(e=>(e.mode||'pa')=='pa'),'fees'),P=S.withdrawals.filter(e=>e.date.startsWith(yr)),pu=sum(P,'usd'),pc=sum(P,'cad'),ex=sum(S.expenses.filter(e=>e.date.startsWith(yr)),'amount'),fx=pu?pc/pu:n(S.fx),nu=pu-f-ex,tx=Math.max(0,nu)*S.taxPct/100;
-    const tw=(a,u,c,k,b)=>`<div class="row item" style="cursor:default"><span>${b?'<b>'+a+'</b>':a}</span><div style="text-align:right"><b class="${k||''}">${money(u,b)} USD</b><div class="sub" style="margin:0">${fx?money(c,b)+' CAD':''}</div></div></div>`;
+    const tw=(a,u,c,k,b)=>`<div class="row item" style="cursor:default"><span>${b?'<b>'+a+'</b>':a}</span><div style="text-align:right"><b class="${k||''}">${money(u,b)} USD</b><div class="sub" style="margin:0">${fx&&!U()?money(c,b)+' '+HC():''}</div></div></div>`;
     return `<div class="card"><div class="row"><b style="font-size:20px">${yr}</b><span class="lbl">${P.length} payout${P.length==1?'':'s'}</span></div><div class="sub" style="margin:2px 0 6px">Taxed when paid out</div>
     ${tw('Payouts received',pu,pc,'up')}${tw('PA trading fees',-f,-f*fx)}${tw('Other expenses',-ex,-ex*fx)}${tw('Net taxable income',nu,nu*fx,cls(nu),1)}${tw('Tax to set aside ('+S.taxPct+'%)',tx,tx*fx,'org')}</div>`}).join('');
   const X=[...S.expenses].sort((a,b)=>b.date.localeCompare(a.date));
@@ -622,37 +637,38 @@ function view(){if(draft&&draft.id){sumEntry=draft.id;jctx='view'}
 function payHTML(){
   const y=today().slice(0,4),Wy=S.withdrawals.filter(w=>w.date.startsWith(y)),W=[...S.withdrawals].sort((a,b)=>b.date.localeCompare(a.date));
   const ex=sum(S.expenses.filter(e=>e.date.startsWith(y)),'amount'),net=sum(S.entries.filter(e=>e.date.startsWith(y)),'net')-ex,est=Math.max(0,net)*S.taxPct/100,fx=n(S.fx);
-  const two=(a,u,c,k)=>`<div class="row item" style="cursor:default"><span>${a}</span><div style="text-align:right"><b class="${k||''}">${money(u)} USD</b><div class="sub" style="margin:0">${c==null?'':money(c)+' CAD'}</div></div></div>`;
+  const two=(a,u,c,k)=>`<div class="row item" style="cursor:default"><span>${a}</span><div style="text-align:right"><b class="${k||''}">${money(u)} USD</b><div class="sub" style="margin:0">${c==null||U()?'':money(c)+' '+HC()}</div></div></div>`;
   return `${hdr('Payouts',0)}<div class="sub">Money you take out, and what to set aside for tax</div>
   <div class="card"><label style="margin-top:0">Tax set-aside rate (%)</label><input id="tx-pct" inputmode="decimal" value="${S.taxPct}"><div class="msg">Use the rate your accountant gives you. 25% is only a starting placeholder.</div></div>
   <div class="card"><div class="lbl" style="margin-bottom:4px">${y} so far</div>${two('Taken out',sum(Wy,'usd'),sum(Wy,'cad'),'up')}${two('Set aside for tax',sum(Wy,'setUsd'),sum(Wy,'setCad'),'org')}${two('You keep',sum(Wy,'usd')-sum(Wy,'setUsd'),sum(Wy,'cad')-sum(Wy,'setCad'),'up')}</div>
   <div class="stack"><button class="btn blue" data-act="wadd">Add payout</button></div>
-  <div class="card"><div class="lbl" style="margin-bottom:4px">Payouts</div>${W.length?W.map(w=>`<div class="item row" data-wedit="${w.id}"><div><b>${fd(w.date,{month:'short',day:'numeric',year:'numeric'})}</b><div class="sub" style="margin:0">rate ${n(w.fx).toFixed(4)}${w.note?' · '+esc(w.note):''}</div></div><div style="text-align:right"><b class="up">${money(n(w.usd))} USD</b><div class="sub" style="margin:0">${money(n(w.cad))} CAD</div></div></div>`).join(''):'<div class="msg">No payouts yet.</div>'}</div>
+  <div class="card"><div class="lbl" style="margin-bottom:4px">Payouts</div>${W.length?W.map(w=>`<div class="item row" data-wedit="${w.id}"><div><b>${fd(w.date,{month:'short',day:'numeric',year:'numeric'})}</b><div class="sub" style="margin:0">${U()?'':'rate '+n(w.fx).toFixed(4)}${w.note?(U()?'':' · ')+esc(w.note):''}</div></div><div style="text-align:right"><b class="up">${money(n(w.usd))} USD</b>${U()?'':`<div class="sub" style="margin:0">${money(n(w.cad))} ${HC()}</div>`}</div></div>`).join(''):'<div class="msg">No payouts yet.</div>'}</div>
   `;
 }
 function paintW(){
   const w=wd;$('#pane').innerHTML=`<div class="row"><b style="font-size:20px">${w.id?'Edit payout':'Add payout'}</b><button class="x" data-act="close">✕</button></div>
   <label>Date</label><input type="date" id="w-date" value="${esc(w.date)}">
   <label>Amount taken out (USD)</label><input id="w-amt" inputmode="decimal" value="${esc(w.usd)}">
-  <label>USD to CAD exchange rate</label><input id="w-fx" inputmode="decimal" value="${esc(w.fx)}">
-  <button class="btn alt" style="padding:10px;margin-top:8px" data-act="getfx">Get rate for this date</button><div class="msg" id="w-msg">The rate updates by itself when you pick a date.</div>
-  <div class="card"><div class="row"><span>Amount in CAD</span><b id="o-cad" class="up"></b></div><div class="row" style="margin-top:6px"><span>Set aside (${S.taxPct}%)</span><b id="o-su" class="org"></b></div><div class="row" style="margin-top:6px"><span></span><b id="o-sc" class="org" style="font-weight:500"></b></div><div class="row" style="margin-top:6px"><span>You keep</span><b id="o-ku" class="up"></b></div></div>
+  ${U()?'<input type="hidden" id="w-fx" value="1"><div class="msg" id="w-msg"></div>':`<label>USD to ${HC()} exchange rate</label><input id="w-fx" inputmode="decimal" value="${esc(w.fx)}">
+  <button class="btn alt" style="padding:10px;margin-top:8px" data-act="getfx">Get rate for this date</button><div class="msg" id="w-msg">The rate updates by itself when you pick a date.</div>`}
+  <div class="card">${U()?'':`<div class="row"><span>Amount in ${HC()}</span><b id="o-cad" class="up"></b></div>`}<div class="row" style="margin-top:6px"><span>Set aside (${S.taxPct}%)</span><b id="o-su" class="org"></b></div><div class="row" style="margin-top:6px"><span></span><b id="o-sc" class="org" style="font-weight:500"></b></div><div class="row" style="margin-top:6px"><span>You keep</span><b id="o-ku" class="up"></b></div></div>
   <label>Note</label><input id="w-note" value="${esc(w.note||'')}" placeholder="Optional">
   <div class="stack" style="margin-top:16px"><button class="btn blue" data-act="wsave">Save payout</button>${w.id?'<button class="btn alt" data-act="wdelete">Delete payout</button>':''}</div>`;
   setTimeout(wcalc,0);
 }
 function wcalc(){if(!$('#w-amt'))return;const u=Math.abs(n($('#w-amt').value)),f=n($('#w-fx').value),p=S.taxPct/100;
-  $('#o-cad').textContent=f?money(u*f)+' CAD':'Enter a rate';$('#o-su').textContent=money(u*p)+' USD';$('#o-sc').textContent=f?money(u*f*p)+' CAD':'';$('#o-ku').textContent=money(u*(1-p))+' USD'+(f?' / '+money(u*f*(1-p))+' CAD':'')}
+  const H=HC(),uu=U();if($('#o-cad'))$('#o-cad').textContent=f?money(u*f)+' '+H:'Enter a rate';$('#o-su').textContent=money(u*p)+' USD';$('#o-sc').textContent=f&&!uu?money(u*f*p)+' '+H:'';$('#o-ku').textContent=money(u*(1-p))+' USD'+(f&&!uu?' / '+money(u*f*(1-p))+' '+H:'')}
 async function getFx(date){
   const d=new Date(date+'T12:00'),s0=new Date(d-7*864e5),f=x=>x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());
-  try{const r=await fetch('https://www.bankofcanada.ca/valet/observations/FXUSDCAD/json?start_date='+f(s0)+'&end_date='+date),j=await r.json(),o=j.observations;if(o&&o.length){const l=o[o.length-1];return{rate:parseFloat(l.FXUSDCAD.v),src:'Bank of Canada, '+l.d}}}catch(e){}
-  try{const r=await fetch('https://api.frankfurter.dev/v1/'+date+'?base=USD&symbols=CAD'),j=await r.json();if(j.rates&&j.rates.CAD)return{rate:j.rates.CAD,src:'European Central Bank, '+j.date}}catch(e){}
+  const H=HC();if(H=='USD')return{rate:1,src:'US dollars'};
+  if(H=='CAD')try{const r=await fetch('https://www.bankofcanada.ca/valet/observations/FXUSDCAD/json?start_date='+f(s0)+'&end_date='+date),j=await r.json(),o=j.observations;if(o&&o.length){const l=o[o.length-1];return{rate:parseFloat(l.FXUSDCAD.v),src:'Bank of Canada, '+l.d}}}catch(e){}
+  try{const r=await fetch('https://api.frankfurter.dev/v1/'+date+'?base=USD&symbols='+H),j=await r.json();if(j.rates&&j.rates[H])return{rate:j.rates[H],src:'European Central Bank, '+j.date}}catch(e){}
   return null;
 }
 let fxTried=false;
-async function refreshFx(){if(fxTried)return;fxTried=true;const r=await getFx(today());if(r&&r.rate){S.fx=r.rate;save();if(tab!=='settings'&&!$('#sheet').classList.contains('open')){const y=getSc();render();setSc(y)}}}
+async function refreshFx(){if(fxTried||U())return;fxTried=true;const r=await getFx(today());if(r&&r.rate){S.fx=r.rate;save();if(tab!=='settings'&&!$('#sheet').classList.contains('open')){const y=getSc();render();setSc(y)}}}
 async function doFx(){
-  const m=$('#w-msg');if(!m)return;m.className='msg';m.textContent='Looking up the rate…';
+  const m=$('#w-msg');if(!m||U())return;m.className='msg';m.textContent='Looking up the rate…';
   const r=await getFx($('#w-date').value||today());if(!$('#w-msg'))return;
   if(r&&r.rate){$('#w-fx').value=r.rate.toFixed(4);m.textContent='Rate '+r.rate.toFixed(4)+' ('+r.src+'). Edit it if you use a different rate.'}
   else{m.className='msg err';m.textContent='Could not look up a rate. Type one in yourself.'}
@@ -712,7 +728,7 @@ function holidays(y){
   for(const k of Object.keys(H)){const w=new Date(k+'T12:00').getDay();if(w==0||w==6)delete H[k]}
   return hcache[y]=H;
 }
-const HOLI=d=>holidays(+d.slice(0,4))[d],HC=k=>{const h=HOLI(k);return h?' hd '+h.type:''};
+const HOLI=d=>holidays(+d.slice(0,4))[d],HCL=k=>{const h=HOLI(k);return h?' hd '+h.type:''};
 let sheetDay=null;
 function holidayView(date){sheetDay=date;
   const h=HOLI(date),X=S.entries.filter(e=>e.date==date&&inMode(e)),lab={closed:'Markets closed',early:'Early close',bank:'Banks closed · markets open'}[h.type];
@@ -756,7 +772,7 @@ function summary(o,fresh){
   const bits=[c.t+' trade'+(c.t==1?'':'s')];if(c.w+c.l)bits.push(c.w+'W '+c.l+'L');if(n(o.micros))bits.push(n(o.micros)+' micro'+(n(o.micros)==1?'':'s'));bits.push('fees '+money(n(o.fees)));
   const hasJ=o.notes||(o.tags||[]).length;
   $('#pane').innerHTML=`<div class="row"><div class="row" style="gap:8px"><span class="savedchip"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>Saved</span><span class="sub" style="margin:0">${esc(modeName(o.mode||'pa'))}</span>${fresh?'<button class="editbtn" data-act="sumundo" style="border:0;background:none;color:var(--blu);padding:4px 6px">Undo</button>':''}</div><div class="row" style="gap:2px"><button class="editbtn" data-act="sumedit">${pen} Edit</button><button class="x" data-act="close">✕</button></div></div>
-  <div style="margin:14px 0 12px"><div style="font-size:20px;font-weight:650">${fd(o.date,{weekday:'long',month:'short',day:'numeric'})}</div><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:2px"><span class="${cls(n(o.net))}" style="font-size:40px;font-weight:650;letter-spacing:-.03em">${money(n(o.net),1)}</span>${fxr()?`<span class="${cls(n(o.net))}" style="font-size:13px;font-weight:500">${cm(n(o.net)*fxr(),1)} CAD</span>`:''}</div><div class="sub" style="margin:0">${bits.join(' · ')}</div>${N>1?`<div class="sub" style="margin:2px 0 0">${money(n(o.net)/N,1)} per account × ${N} accounts</div>`:''}</div>
+  <div style="margin:14px 0 12px"><div style="font-size:20px;font-weight:650">${fd(o.date,{weekday:'long',month:'short',day:'numeric'})}</div><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:2px"><span class="${cls(n(o.net))}" style="font-size:40px;font-weight:650;letter-spacing:-.03em">${money(n(o.net),1)}</span>${fxr()?`<span class="${cls(n(o.net))}" style="font-size:13px;font-weight:500">${cm(n(o.net)*fxr(),1)} ${HC()}</span>`:''}</div><div class="sub" style="margin:0">${bits.join(' · ')}</div>${N>1?`<div class="sub" style="margin:2px 0 0">${money(n(o.net)/N,1)} per account × ${N} accounts</div>`:''}</div>
   ${tr.length?`<div class="card" style="padding-top:4px;padding-bottom:4px">${tr.map(t=>{const tm=t.entryTime?esc(String(t.entryTime).slice(0,5))+(t.exitTime?' → '+esc(String(t.exitTime).slice(0,5)):''):'',h=held(t),px=t.entry?esc(t.entry)+' → '+esc(t.exit):'',line=[tm,h?'held '+h:'',px].filter(Boolean).join(' · ');return `<div class="row item" style="cursor:default"><div><div><b>${esc(t.symbol||'Trade')}</b> <span class="sub" style="margin:0">${esc(t.side||'Long')}${n(t.qty)?' · '+n(t.qty):''}</span>${t.res?` <span class="wlb ${t.res=='W'?'w':'l'}">${t.res}</span>`:''}</div>${line?`<div class="sub" style="margin:0;font-size:13px">${line}</div>`:''}</div>${(t.entry||n(t.pnl))?`<b class="${cls(n(t.pnl))}" style="flex:none">${money(n(t.pnl),1)}</b>`:''}</div>`}).join('')}</div>`:''}
   ${(o.imgs||[]).length?`<div class="row" style="justify-content:flex-start;gap:10px;margin:0 0 12px"><div class="thumbs">${o.imgs.map(id=>`<div class="th" style="width:44px;height:44px;border-radius:8px" data-viewimg="${id}"><img data-img="${id}" alt=""></div>`).join('')}</div><span class="sub" style="margin:0;font-size:13px">Screenshot${o.imgs.length>1?'s':''} attached to this day</span></div>`:''}
   <div id="sumnote">${hasJ?jCard(o)+'<button class="btn blue" data-act="done">Done</button>':sumJournal(o)}</div>`;
@@ -780,10 +796,11 @@ async function scan(files){
     const j=await res.json().catch(()=>({}));if(!res.ok)throw {message:j.error||'Could not read the screenshot right now.'};
     const r=JSON.parse(j.content.map(c=>c.text||'').join('').match(/\{[\s\S]*\}/)[0]),T=r.trades||[];
     if(!T.length)throw {message:'No trades found in that screenshot.'};if(j.quota&&j.quota.per=='month'){const left=Math.max(0,j.quota.limit-j.quota.used);if(left<=5)setTimeout(()=>toast(left+' free scan'+(left==1?'':'s')+' left this month.'),1500)}
+    const inc=!!r.pnlIncludesFees;if(inc)T.forEach(t=>{if(t.pnl!=null&&t.pnl!=='')t.pnl=+(n(t.pnl)+n(t.qty)*S.rate).toFixed(2)});
     const gross=+T.reduce((t,x)=>t+n(x.pnl),0).toFixed(2),q=T.reduce((t,x)=>t+n(x.qty),0),shown=+T.reduce((t,x)=>t+Math.abs(n(x.commissions))+Math.abs(n(x.fees)),0).toFixed(2),mine=+(q*S.rate).toFixed(2);
     if(draft!==me)return;
     Object.assign(draft,{date:r.date||draft.date||today(),basis:'net',net:+(gross-mine).toFixed(2),trades:T.map(t=>({symbol:t.symbol||'',side:/short|sell/i.test(t.side||'')?'Short':'Long',res:resOf(t),qty:t.qty??'',pnl:t.pnl??'',entry:t.entry??'',exit:t.exit??'',entryTime:t.entryTime||'',exitTime:t.exitTime||''}))});
-    status='Read '+T.length+' trade'+(T.length==1?'':'s')+'. The P&L column is before fees, so fees were taken off to give your net.'+(shown?(Math.abs(shown-mine)<.05?' Fees match your screenshot ('+money(shown)+').':' Your screenshot shows '+money(shown)+' in commissions and fees, but your rate gives '+money(mine)+'. Check the fee per micro.'):'')+' Check the numbers before saving.';
+    status='Read '+T.length+' trade'+(T.length==1?'':'s')+(inc?'. Your platform shows P&L after fees, so that is your net.':'. The P&L column is before fees, so fees were taken off to give your net.')+(shown?(Math.abs(shown-mine)<.05?' Fees match your screenshot ('+money(shown)+').':' Your screenshot shows '+money(shown)+' in commissions and fees, but your rate gives '+money(mine)+'. Check the fee per micro.'):'')+' Check the numbers before saving.';
     for(const f of [...files].slice(0,4)){if((draft.imgs||[]).length>=8)break;try{const v=await imgFromFile(f),id=uid();await imgPut(id,v);imgCache.set(id,v.url);(draft.imgs=draft.imgs||[]).push(id)}catch(x){}}
     const clean=r.date&&T.every(t=>t.pnl!=null&&t.pnl!==''&&isFinite(+t.pnl)&&n(t.qty)>0)&&(!shown||Math.abs(shown-mine)<.05);
     if(clean&&draft===me&&(!into||!draft.id)){const o=commitDraft(1);if((o.mode||'pa')!==S.mode)toast('Saved as '+modeName(o.mode)+'. Switch modes to see it.');return}
@@ -1018,7 +1035,9 @@ function settingsHTML(){
 
     ${lb('Animations · this device')}<div class="seg">${sg('anim','on',an,'On',1)}${sg('anim','off',an,'Off',1)}</div>
     ${lb('PA accounts I trade')}<input id="p-accpa" inputmode="numeric" value="${defAcc('pa')}">${lb('Eval accounts I trade')}<input id="p-acceval" inputmode="numeric" value="${defAcc('eval')}">${lb('Sim accounts I trade')}<input id="p-accsim" inputmode="numeric" value="${defAcc('sim')}"><div class="msg" style="margin:4px 0 0">New entries start with these counts. Each entry multiplies its profit, fees and micros by its number of accounts.</div>${lb('Fee per micro, round trip ($)')}<input id="p-rate" inputmode="decimal" value="${esc(S.rate)}">
-    ${lb('Tax set-aside rate (%)')}<input id="p-tax" inputmode="decimal" value="${esc(S.taxPct)}"></div>
+    ${lb('Tax set-aside rate (%)')}<input id="p-tax" inputmode="decimal" value="${esc(S.taxPct)}">
+    ${lb('Home currency')}<select id="p-cur">${Object.entries(CURS).map(([c,v])=>`<option value="${c}"${HC()==c?' selected':''}>${c=='USD'?'US dollar only (no conversion)':c+' · '+v[1]}</option>`).join('')}</select><div class="msg" style="margin:4px 0 0">Your trades stay in US dollars. Pick your own currency to also see amounts converted, and to track payouts and tax in it. Payouts you've already saved keep the rate saved with them.</div></div>
+  <div class="card"><div class="lbl" style="margin-bottom:6px">Help us improve Netted</div><div class="msg" style="margin:0 0 10px">Found a bug or have an idea? It goes straight to the person building the app.</div><button class="btn blue" data-act="fbopen">Send feedback</button></div>
   <div class="card"><div class="lbl" style="margin-bottom:6px">Account</div>${sess?`<div class="row"><span>Signed in as</span><b style="font-weight:500;font-size:14px">${esc(sess.email||'')}</b></div><div class="msg syncs">${esc(syncLabel())}</div>
     <div class="stack" style="margin:8px 0 0"><button class="btn alt" data-act="syncnow">Sync now</button><button class="btn alt" data-act="chpw">Change password</button><button class="btn alt" data-act="signout" style="color:var(--dn)">Sign out</button></div>`:'<div class="msg">Preview mode: sign-in and syncing are off here.</div>'}</div>
   <div class="msg" style="font-size:11px;word-break:break-word;margin-top:0">Layout info: ${esc(diagText())}</div>
@@ -1168,22 +1187,22 @@ function pdfTaxDoc(per){
     const L=S.entries.filter(e=>String(e.date).startsWith(yr)),P=S.withdrawals.filter(e=>String(e.date).startsWith(yr)).sort((a,b)=>a.date.localeCompare(b.date)),X=S.expenses.filter(e=>String(e.date).startsWith(yr));
     const pu=sum(P,'usd'),pc=sum(P,'cad'),ex=sum(X,'amount'),fx=pu?pc/pu:n(S.fx)||0,f=S.deductFees===false?0:sum(L.filter(e=>(e.mode||'pa')=='pa'),'fees'),nu=pu-f-ex,tx=Math.max(0,nu)*n(S.taxPct)/100;
     pdfHead(d,'Tax summary '+yr,pdfWho());
-    d.text(d.M+6,d.y-2,'',9);d.rtext(d.M+330,d.y-2,'USD',9,true,pGrey);d.rtext(d.W-d.M-6,d.y-2,'CAD',9,true,pGrey);d.y-=10;
+    d.text(d.M+6,d.y-2,'',9);d.rtext(d.M+330,d.y-2,'USD',9,true,pGrey);d.rtext(d.W-d.M-6,d.y-2,HC(),9,true,pGrey);d.y-=10;
     kvRow(d,'Payouts received',pM(pu),pM(pc),{c:pGood});
     kvRow(d,'PA trading fees',pM(-f),pM(-f*fx));
     kvRow(d,'Other expenses',pM(-ex),pM(-ex*fx));
     kvRow(d,'Net taxable income',pM(nu,1),pM(nu*fx,1),{b:1,c:pCol(nu)});
     kvRow(d,'Tax to set aside ('+n(S.taxPct)+'%)',pM(tx),pM(tx*fx),{c:[200,120,40]});
     d.y-=8;d.text(d.M,d.y-9,'Payouts',11,true);d.y-=16;
-    if(P.length)pdfTable(d,[{h:'Date',w:78,v:r=>r.date},{h:'USD',w:100,a:'r',k:'u',v:r=>pM(n(r.usd))},{h:'Rate',w:70,a:'r',v:r=>n(r.fx).toFixed(4)},{h:'CAD',w:110,a:'r',k:'c',v:r=>pM(n(r.cad))},{h:'Note',w:174,v:r=>r.note||''}],P,{total:{Date:null,u:pM(pu),c:pM(pc)}});
+    if(P.length)pdfTable(d,[{h:'Date',w:78,v:r=>r.date},{h:'USD',w:100,a:'r',k:'u',v:r=>pM(n(r.usd))},{h:'Rate',w:70,a:'r',v:r=>n(r.fx).toFixed(4)},{h:HC(),w:110,a:'r',k:'c',v:r=>pM(n(r.cad))},{h:'Note',w:174,v:r=>r.note||''}],P,{total:{Date:null,u:pM(pu),c:pM(pc)}});
     else{d.text(d.M+4,d.y-10,'No payouts recorded for '+yr+'.',9,false,pGrey);d.y-=22}
     d.text(d.M,d.y-9,'Expenses by category',11,true);d.y-=16;
     const cats={};X.forEach(e=>{cats[e.cat||'Other']=(cats[e.cat||'Other']||0)+n(e.amount)});
-    if(Object.keys(cats).length){pdfTable(d,[{h:'Category',w:290,v:r=>r[0]},{h:'USD',w:120,a:'r',k:'u',v:r=>pM(r[1])},{h:'CAD',w:122,a:'r',k:'c',v:r=>pM(r[1]*fx)}],Object.entries(cats),{total:{Category:null,u:pM(ex),c:pM(ex*fx)}})}
+    if(Object.keys(cats).length){pdfTable(d,[{h:'Category',w:290,v:r=>r[0]},{h:'USD',w:120,a:'r',k:'u',v:r=>pM(r[1])},{h:HC(),w:122,a:'r',k:'c',v:r=>pM(r[1]*fx)}],Object.entries(cats),{total:{Category:null,u:pM(ex),c:pM(ex*fx)}})}
     else{d.text(d.M+4,d.y-10,'No expenses recorded for '+yr+'.',9,false,pGrey);d.y-=22}
     d.ensure(70);d.hline(d.M,d.W-d.M,d.y);d.y-=12;
     ['Only PA account trading fees are subtracted from payouts. Eval and Sim trades never count.'+(S.deductFees===false?' (Fee subtraction is switched off.)':''),
-     'CAD amounts use the exchange rate saved with each payout; expenses and fees use the average payout rate'+(pu?'':' (latest saved rate)')+'.',
+     HC()+' amounts use the exchange rate saved with each payout; expenses and fees use the average payout rate'+(pu?'':' (latest saved rate)')+'.',
      'The set-aside is an estimate at your chosen rate, not a tax calculation. Totals come from your own records,','so check them against your prop firm statements and confirm the treatment with your accountant.'].forEach(t=>{d.text(d.M,d.y-8,t,8.5,false,pGrey);d.y-=11});
     first=false;
   });
@@ -1214,8 +1233,8 @@ function pdfPayDoc(per){
   const d=pdfDoc(),P=S.withdrawals.filter(e=>inPer(e.date,per)).sort((a,b)=>a.date.localeCompare(b.date));
   pdfHead(d,'Payouts report',perLabel(per)+'  |  '+pdfWho());
   if(!P.length){d.text(d.M+4,d.y-10,'No payouts recorded for this period.',9.5,false,pGrey);return d.build('Netted  |  Payouts  |  '+perLabel(per))}
-  pdfTable(d,[{h:'Date',w:70,v:r=>r.date},{h:'USD',w:82,a:'r',k:'u',v:r=>pM(n(r.usd))},{h:'Rate',w:56,a:'r',v:r=>n(r.fx).toFixed(4)},{h:'CAD',w:90,a:'r',k:'c',v:r=>pM(n(r.cad))},{h:'Set aside USD',w:80,a:'r',k:'su',v:r=>pM(n(r.setUsd))},{h:'Set aside CAD',w:80,a:'r',k:'sc',v:r=>pM(n(r.setCad))},{h:'Note',w:74,v:r=>r.note||''}],P,{total:{Date:null,u:pM(sum(P,'usd')),c:pM(sum(P,'cad')),su:pM(sum(P,'setUsd')),sc:pM(sum(P,'setCad'))}});
-  d.text(d.M,d.y-9,'Rates are USD to CAD, saved with each payout. Set aside = your tax set-aside rate at the time.',8.5,false,pGrey);
+  pdfTable(d,[{h:'Date',w:70,v:r=>r.date},{h:'USD',w:82,a:'r',k:'u',v:r=>pM(n(r.usd))},{h:'Rate',w:56,a:'r',v:r=>n(r.fx).toFixed(4)},{h:HC(),w:90,a:'r',k:'c',v:r=>pM(n(r.cad))},{h:'Set aside USD',w:80,a:'r',k:'su',v:r=>pM(n(r.setUsd))},{h:'Set aside '+HC(),w:80,a:'r',k:'sc',v:r=>pM(n(r.setCad))},{h:'Note',w:74,v:r=>r.note||''}],P,{total:{Date:null,u:pM(sum(P,'usd')),c:pM(sum(P,'cad')),su:pM(sum(P,'setUsd')),sc:pM(sum(P,'setCad'))}});
+  d.text(d.M,d.y-9,'Rates are USD to '+HC()+', saved with each payout. Set aside = your tax set-aside rate at the time.',8.5,false,pGrey);
   return d.build('Netted  |  Payouts  |  '+perLabel(per));
 }
 function pdfWeekDoc(ws,E,IM){
@@ -1330,7 +1349,7 @@ function importCSV(text){
     body.forEach(row=>{const d=normDate(g(row,'Date'));if(!d){res.bad++;return}const x={id:uid(),date:d,amount:Math.abs(n(g(row,'Amount'))),cat:g(row,'Category')||'Other',note:g(row,'Note')},k=[x.date,x.amount,x.cat,x.note].join('|');if(seen.has(k))res.dup++;else{seen.add(k);S.expenses.push(x);res.exp++}});
   }else if(H.includes('USD amount')){
     const seen=new Set(S.withdrawals.map(x=>[x.date,n(x.usd),n(x.fx),x.note||''].join('|')));
-    body.forEach(row=>{const d=normDate(g(row,'Date'));if(!d){res.bad++;return}const x={id:uid(),date:d,usd:n(g(row,'USD amount')),fx:n(g(row,'USD to CAD rate')),cad:n(g(row,'CAD amount')),pct:n(g(row,'Set-aside %')),setUsd:n(g(row,'Set aside USD')),setCad:n(g(row,'Set aside CAD')),note:g(row,'Note')},k=[x.date,x.usd,x.fx,x.note].join('|');if(seen.has(k))res.dup++;else{seen.add(k);S.withdrawals.push(x);res.pay++}});
+    body.forEach(row=>{const d=normDate(g(row,'Date'));if(!d){res.bad++;return}const x={id:uid(),date:d,usd:n(g(row,'USD amount')),fx:n(g(row,'USD to '+HC()+' rate')||g(row,'USD to CAD rate')),cad:n(g(row,HC()+' amount')||g(row,'CAD amount')),pct:n(g(row,'Set-aside %')),setUsd:n(g(row,'Set aside USD')),setCad:n(g(row,'Set aside '+HC())||g(row,'Set aside CAD')),note:g(row,'Note')},k=[x.date,x.usd,x.fx,x.note].join('|');if(seen.has(k))res.dup++;else{seen.add(k);S.withdrawals.push(x);res.pay++}});
   }else return null;
   return res;
 }
@@ -1345,10 +1364,11 @@ function csv(){
 function xcsv(){const rows=[['Date','Category','Amount','Note']];[...S.expenses].sort((a,b)=>a.date.localeCompare(b.date)).forEach(x=>rows.push([x.date,x.cat,x.amount,x.note||'']));dlf('netted-expenses.csv',rows.map(r=>r.map(q).join(',')).join('\n'),'text/csv')}
 
 document.addEventListener('click',e=>{
-  const g=e.target.closest('[data-rx],[data-tab],[data-act],[data-edit],[data-del],[data-side],[data-tag],[data-cat],[data-day],[data-cal],[data-xedit],[data-wedit],[data-basis],[data-wk],[data-mode],[data-emode],[data-pref],[data-acc],[data-rmimg],[data-viewimg],[data-res],[data-inc],[data-wrev],[data-rrate],[data-dtog],[data-sntag],[data-swdel]');if(!g)return;
+  const g=e.target.closest('[data-fbk],[data-rx],[data-tab],[data-act],[data-edit],[data-del],[data-side],[data-tag],[data-cat],[data-day],[data-cal],[data-xedit],[data-wedit],[data-basis],[data-wk],[data-mode],[data-emode],[data-pref],[data-acc],[data-rmimg],[data-viewimg],[data-res],[data-inc],[data-wrev],[data-rrate],[data-dtog],[data-sntag],[data-swdel]');if(!g)return;
   const D=g.dataset;
   if(D.swdel){swDelete(D.swdel);return}
   if(D.rx){swDelete(D.rx);return}
+  if(D.fbk){document.querySelectorAll('[data-fbk]').forEach(b=>b.classList.toggle('on',b===g));return}
   if(Date.now()-swAt<350)return;
   if(swOpen){const was=swOpen;swClose();if(g===was||was.contains(g))return}
   if(D.tab){if(D.tab==tab){setSc(0);return}evUndo=null;tab=D.tab;renderNav();const a=$('#app');a.classList.add('out');setTimeout(()=>{render();a.classList.remove('out');fadeApp();setSc(0)},110);return}
@@ -1396,13 +1416,13 @@ document.addEventListener('click',e=>{
   else if(a=='noop'){}
   else if(a=='editday'){status='';paint(1)}
   else if(a=='addsame'){draft=newDraft({date:D.date});status='';paint(1)}
-  else if(a=='wadd'){wd={id:null,date:today(),usd:'',fx:S.fx||'',note:''};openSheet();paintW();stag();doFx()}
+  else if(a=='wadd'){wd={id:null,date:today(),usd:'',fx:U()?1:S.fx||'',note:''};openSheet();paintW();stag();doFx()}
   else if(a=='getfx')doFx();
-  else if(a=='wcsv'){const rows=[['Date','USD amount','USD to CAD rate','CAD amount','Set-aside %','Set aside USD','Set aside CAD','Note']];[...S.withdrawals].sort((a,b)=>a.date.localeCompare(b.date)).forEach(w=>rows.push([w.date,w.usd,w.fx,w.cad,w.pct,w.setUsd,w.setCad,w.note||'']));dlf('netted-payouts.csv',rows.map(r=>r.map(q).join(',')).join('\n'),'text/csv')}
+  else if(a=='wcsv'){const rows=[['Date','USD amount','USD to '+HC()+' rate',HC()+' amount','Set-aside %','Set aside USD','Set aside '+HC(),'Note']];[...S.withdrawals].sort((a,b)=>a.date.localeCompare(b.date)).forEach(w=>rows.push([w.date,w.usd,w.fx,w.cad,w.pct,w.setUsd,w.setCad,w.note||'']));dlf('netted-payouts.csv',rows.map(r=>r.map(q).join(',')).join('\n'),'text/csv')}
   else if(a=='wdelete'){if(!wd._c){wd._c=1;g.textContent='Tap again to confirm delete';g.style.color='var(--dn)'}else{S.withdrawals=S.withdrawals.filter(v=>v.id!=wd.id);save();closeSheet();render()}}
   else if(a=='wsave'){wd.date=$('#w-date').value||today();wd.note=$('#w-note').value;const u=Math.abs(n($('#w-amt').value)),f=n($('#w-fx').value);
     if(!u||!f){$('#w-msg').className='msg err';$('#w-msg').textContent='Enter the amount and an exchange rate first.';return}
-    const cad=+(u*f).toFixed(2);delete wd._c;Object.assign(wd,{usd:u,fx:f,cad,pct:S.taxPct,setUsd:+(u*S.taxPct/100).toFixed(2),setCad:+(cad*S.taxPct/100).toFixed(2)});S.fx=f;
+    const cad=+(u*f).toFixed(2);delete wd._c;Object.assign(wd,{usd:u,fx:f,cad,cur:HC(),pct:S.taxPct,setUsd:+(u*S.taxPct/100).toFixed(2),setCad:+(cad*S.taxPct/100).toFixed(2)});if(!U())S.fx=f;
     if(wd.id)S.withdrawals=S.withdrawals.map(v=>v.id==wd.id?wd:v);else{wd.id=Date.now().toString(36);S.withdrawals.push(wd)}save();closeSheet();render()}
   else if(a=='backlist'){draft=null;status='';if(HOLI(D.date))holidayView(D.date);else dayList(D.date)}
   else if(a=='symp'){symP=D.p;const y=getSc();render();setSc(y)}
@@ -1445,7 +1465,7 @@ document.addEventListener('click',e=>{
   else if(a=='csv')csv();else if(a=='xcsv')xcsv();
   else if(a=='backup')dlf('netted-backup-'+today()+'.json',JSON.stringify(S),'application/json');
   else if(a=='restore')$('#bk').click();
-  else if(a=='login')doAuth();else if(a=='authmode')setAuth(D.m);else if(a=='syncnow')syncNow();else if(a=='signout')signOut()
+  else if(a=='fbopen'){draft=null;openSheet();paintFb()}else if(a=='fbsend')sendFb();else if(a=='login')doAuth();else if(a=='authmode')setAuth(D.m);else if(a=='syncnow')syncNow();else if(a=='signout')signOut()
   else if(a=='delete'){if(!draft._c){draft._c=1;g.textContent='Tap again to confirm delete';g.style.color='var(--dn)'}else{S.entries=S.entries.filter(v=>v.id!=draft.id);save();closeSheet();render();cleanImgs()}}
   else if(a=='xdelete'){if(!xd._c){xd._c=1;g.textContent='Tap again to confirm delete';g.style.color='var(--dn)'}else{S.expenses=S.expenses.filter(v=>v.id!=xd.id);save();closeSheet();render()}}
   else if(a=='xsave'){xd.date=$('#x-date').value||today();xd.amount=Math.abs(n($('#x-amt').value));xd.note=$('#x-note').value;delete xd._c;
