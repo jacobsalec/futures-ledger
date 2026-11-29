@@ -63,6 +63,7 @@ label{display:block;color:var(--mut);font-size:12px;margin:10px 0 4px}
 .gtable{background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:12px}.gr{display:grid;grid-template-columns:1.3fr .6fr 1fr 1fr 1.2fr;gap:4px;padding:6px 9px;border-top:1px solid var(--line)}.gr:first-child{border-top:0;color:var(--mut);font-weight:600}.gr span:last-child{text-align:right;font-weight:600}
 .gno2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.gno{border:1.5px dashed var(--dn);border-radius:16px;padding:12px;opacity:.85;position:relative;overflow:hidden}.gsvg{width:100%;height:54px;display:block;opacity:.55}.gbal{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;opacity:.6}
 .gli{font-size:14px;line-height:1.5;padding:4px 0}.gplat{border-top:1px solid var(--line);padding:10px 2px}.gplat summary{cursor:pointer;font-weight:600;font-size:15px}.gplat div{color:var(--mut);font-size:14px;line-height:1.5;margin-top:6px}.gplat:last-of-type{border-bottom:1px solid var(--line)}
+.msg a{color:var(--blu);text-decoration:none}.msg a:hover{text-decoration:underline}
 .glink{background:none;border:0;color:var(--blu);font:inherit;font-size:14px;padding:8px;cursor:pointer}
 .savedchip{display:inline-flex;align-items:center;gap:5px;background:color-mix(in srgb,var(--up) 16%,transparent);border:1px solid color-mix(in srgb,var(--up) 50%,transparent);color:var(--up);border-radius:20px;padding:3px 10px;font-size:12.5px;font-weight:600}
 .wlb{display:inline-block;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700;vertical-align:1px;color:var(--bg)}.wlb.w{background:var(--up)}.wlb.l{background:var(--dn)}
@@ -228,6 +229,7 @@ h1{font-size:30px}
 <div id="a-f-pw"><label id="a-pwl">Password</label><input id="a-pw" type="password" autocomplete="current-password"></div>
 <div id="a-f-pw2" style="display:none"><label>Confirm password</label><input id="a-pw2" type="password" autocomplete="new-password"></div>
 <div class="msg" id="a-msg"></div><button class="btn blue" data-act="login" id="a-go">Sign in</button>
+<div class="msg" id="a-legal" style="display:none;text-align:center;font-size:12.5px;margin-top:10px">By creating an account you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a>.</div>
 <div class="alinks" id="a-links"></div></div></div>
 <script>
 const $=s=>document.querySelector(s);
@@ -424,6 +426,16 @@ function paintGuide(){
   ${plat('Rithmic R|Trader Pro','Click <b>Recent Orders</b> for today, or <b>Order History</b> for an earlier day. Netted pairs the buys and sells into trades for you.')}
   ${plat('Another platform','Look for a tab called Trades, Trade History, Performance or Fills. You want the one that lists each trade with its P&L.')}
   <div class="stack" style="margin-top:16px"><button class="btn blue" data-act="guidego">Choose screenshot</button></div>`;stag()}
+function paintDel(){$('#pane').innerHTML=`<div class="row"><b style="font-size:20px">Delete your account</b><button class="x" data-act="close">✕</button></div>
+  <div class="card" style="margin-top:12px;border-color:var(--dn)"><b style="color:var(--dn)">This can't be undone.</b><div class="msg" style="margin:6px 0 0;font-size:14px;line-height:1.5">Your account and everything in it is permanently deleted from Netted's servers and from this device: trades, journal notes, weekly reviews, payouts, expenses, screenshots and settings. Export a backup first in Settings if you might want it later.</div></div>
+  <label>Type DELETE to confirm</label><input id="del-in" autocapitalize="characters" autocomplete="off" spellcheck="false">
+  <div class="msg" id="del-msg"></div>
+  <div class="stack" style="margin-top:12px"><button class="btn" style="background:var(--dn);color:#fff" data-act="delgo">Delete my account forever</button><button class="btn alt" data-act="close">Keep my account</button></div>`;stag()}
+async function delAccount(){const m=$('#del-msg');if($('#del-in').value.trim().toUpperCase()!=='DELETE'){m.className='msg err';m.textContent='Type DELETE in the box to confirm.';return}
+  m.className='msg';m.textContent='Deleting…';
+  try{const r=await authFetch('/rest/v1/rpc/delete_my_account',{method:'POST',body:'{}'});if(!r.ok)throw new Error('Could not delete your account right now. Try again, or email hello@netted.ca.');
+    closeSheet();resetLocal();[K_SESS,K_OWN,'futuresLedgerKey','futuresLedgerScanOk'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});sess=null;syncErr='';setAuth('in','Your account and all its data were deleted.',1);showAuth();render()}
+  catch(e){m.className='msg err';m.textContent=isNet(e)?"You're offline. Connect to the internet and try again.":e.message}}
 /* ---------- weekly review ---------- */
 let rvk=null,rvRate=0,rvEdit=false;
 const RATE_TXT={1:'Rough week',2:'Below par',3:'Okay week',4:'Solid week',5:'Followed the plan perfectly'};
@@ -870,7 +882,7 @@ function resetLocal(){S={entries:[],expenses:[],recon:{},rate:1.22,withdrawals:[
 let aMode='in',pendReset=false;
 const backTo=()=>location.origin+location.pathname;
 function setAuth(m,msg,ok){aMode=m;const sh=(id,v)=>$(id).style.display=v?'':'none';
-  sh('#a-f-em',m!='reset');sh('#a-f-pw',m!='forgot');sh('#a-f-pw2',m=='up'||m=='reset');
+  sh('#a-f-em',m!='reset');sh('#a-legal',m=='up');sh('#a-f-pw',m!='forgot');sh('#a-f-pw2',m=='up'||m=='reset');
   $('#a-sub').textContent={in:'Sign in to sync your data on every device',up:'Create your free account. Your trades sync on every device.',forgot:"Enter your email and we'll send you a link to reset your password.",reset:'Choose a new password for your account.'}[m];
   $('#a-pwl').textContent=m=='in'?'Password':m=='reset'?'New password (8+ characters)':'Create a password (8+ characters)';
   $('#a-pw').autocomplete=m=='in'?'current-password':'new-password';
@@ -1072,8 +1084,10 @@ function settingsHTML(){
     ${lb('Home currency')}<select id="p-cur">${Object.entries(CURS).map(([c,v])=>`<option value="${c}"${HC()==c?' selected':''}>${c=='USD'?'US dollar only (no conversion)':c+' · '+v[1]}</option>`).join('')}</select><div class="msg" style="margin:4px 0 0">Your trades stay in US dollars. Pick your own currency to also see amounts converted, and to track payouts and tax in it. Payouts you've already saved keep the rate saved with them.</div></div>
   <div class="card"><div class="lbl" style="margin-bottom:6px">Help us improve Netted</div><div class="msg" style="margin:0 0 10px">Found a bug or have an idea? It goes straight to the person building the app.</div><button class="btn blue" data-act="fbopen">Send feedback</button></div>
   <div class="card"><div class="lbl" style="margin-bottom:6px">Account</div>${sess?`<div class="row"><span>Signed in as</span><b style="font-weight:500;font-size:14px">${esc(sess.email||'')}</b></div><div class="msg syncs">${esc(syncLabel())}</div>
-    <div class="stack" style="margin:8px 0 0"><button class="btn alt" data-act="syncnow">Sync now</button><button class="btn alt" data-act="chpw">Change password</button><button class="btn alt" data-act="signout" style="color:var(--dn)">Sign out</button></div>`:'<div class="msg">Preview mode: sign-in and syncing are off here.</div>'}</div>
+    <div class="stack" style="margin:8px 0 0"><button class="btn alt" data-act="syncnow">Sync now</button><button class="btn alt" data-act="chpw">Change password</button><button class="btn alt" data-act="signout" style="color:var(--dn)">Sign out</button></div>
+    <div style="text-align:center;margin-top:6px"><button class="glink" data-act="delacct" style="color:var(--mut);font-size:13px">Delete my account</button></div>`:'<div class="msg">Preview mode: sign-in and syncing are off here.</div>'}</div>
   <div class="msg" style="font-size:11px;word-break:break-word;margin-top:0">Layout info: ${esc(diagText())}</div>
+  <div class="msg" style="text-align:center;margin-bottom:6px"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms of use</a> · <a href="mailto:hello@netted.ca">hello@netted.ca</a></div>
   <div class="msg" style="text-align:center">Colours, name and photo follow you to every device you sign in on. Theme, text size and animations stay on each device.</div>`;
 }
 async function changePw(){
@@ -1501,7 +1515,7 @@ document.addEventListener('click',e=>{
   else if(a=='csv')csv();else if(a=='xcsv')xcsv();
   else if(a=='backup')dlf('netted-backup-'+today()+'.json',JSON.stringify(S),'application/json');
   else if(a=='restore')$('#bk').click();
-  else if(a=='fbopen'){draft=null;openSheet();paintFb()}else if(a=='fbsend')sendFb();else if(a=='login')doAuth();else if(a=='authmode')setAuth(D.m);else if(a=='syncnow')syncNow();else if(a=='signout')signOut()
+  else if(a=='delacct'){if(!navigator.onLine){toast('Connect to the internet to delete your account.');return}draft=null;openSheet();paintDel()}else if(a=='delgo')delAccount();else if(a=='fbopen'){draft=null;openSheet();paintFb()}else if(a=='fbsend')sendFb();else if(a=='login')doAuth();else if(a=='authmode')setAuth(D.m);else if(a=='syncnow')syncNow();else if(a=='signout')signOut()
   else if(a=='delete'){if(!draft._c){draft._c=1;g.textContent='Tap again to confirm delete';g.style.color='var(--dn)'}else{S.entries=S.entries.filter(v=>v.id!=draft.id);save();closeSheet();render();cleanImgs()}}
   else if(a=='xdelete'){if(!xd._c){xd._c=1;g.textContent='Tap again to confirm delete';g.style.color='var(--dn)'}else{S.expenses=S.expenses.filter(v=>v.id!=xd.id);save();closeSheet();render()}}
   else if(a=='xsave'){xd.date=$('#x-date').value||today();xd.amount=Math.abs(n($('#x-amt').value));xd.note=$('#x-note').value;delete xd._c;
