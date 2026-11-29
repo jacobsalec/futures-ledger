@@ -121,6 +121,7 @@ body.bootin #app,body.bootin .nav{animation:fi .55s ease-out}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .logo-w{display:block}:root:not([data-theme="light"]) .logo-d{display:none}}
 :root[data-theme="dark"] .logo-w{display:block}:root[data-theme="dark"] .logo-d{display:none}
 .hdr h1 .logo{margin:2px 0}#auth .logo{height:44px;margin:0 0 10px}
+.alinks{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:16px}.alinks button{background:none;border:0;color:var(--blu);font:inherit;font-size:14px;padding:6px;cursor:pointer}.msg.ok{color:var(--up)}
 .hdr{align-items:center}.hdr h1{font-size:22px;margin:6px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .avatar{width:38px;height:38px;border-radius:50%;border:2px solid var(--line);padding:0;overflow:hidden;background:var(--card);color:var(--tx);display:flex;align-items:center;justify-content:center;font:inherit;font-weight:650;font-size:16px;flex:none}
 .av-img{width:100%;height:100%;object-fit:cover;display:block}
@@ -217,10 +218,12 @@ h1{font-size:30px}
 <input type="file" id="csvin" accept=".csv,text/csv" multiple hidden>
 <div id="toast"></div>
 <div id="viewer"><div class="vbar"><span class="vhint" id="vhint">Pinch to zoom · swipe down to close</span><button class="x" data-act="vclose" aria-label="Close" style="color:#fff">✕</button></div><div class="vstage" id="vstage"><img id="vimg" alt="" draggable="false"></div></div>
-<div id="auth"><div class="aw"><h1 style="margin:0"><img class="logo logo-w" src="netted-logo.png" alt="Netted"><img class="logo logo-d" src="netted-logo-dark.png" alt="Netted"></h1><div class="sub">Sign in to sync your data on every device</div>
-<label>Email</label><input id="a-em" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
-<label>Password</label><input id="a-pw" type="password" autocomplete="current-password">
-<div class="msg" id="a-msg"></div><button class="btn blue" data-act="login">Sign in</button></div></div>
+<div id="auth"><div class="aw"><h1 style="margin:0"><img class="logo logo-w" src="netted-logo.png" alt="Netted"><img class="logo logo-d" src="netted-logo-dark.png" alt="Netted"></h1><div class="sub" id="a-sub">Sign in to sync your data on every device</div>
+<div id="a-f-em"><label>Email</label><input id="a-em" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
+<div id="a-f-pw"><label id="a-pwl">Password</label><input id="a-pw" type="password" autocomplete="current-password"></div>
+<div id="a-f-pw2" style="display:none"><label>Confirm password</label><input id="a-pw2" type="password" autocomplete="new-password"></div>
+<div class="msg" id="a-msg"></div><button class="btn blue" data-act="login" id="a-go">Sign in</button>
+<div class="alinks" id="a-links"></div></div></div>
 <script>
 const $=s=>document.querySelector(s);
 const TAGS=['Followed plan','Overtraded','Revenge trade','FOMO','Early exit'],CATS=['Platform','Data feed','Prop firm fee','Education','Other'];
@@ -776,7 +779,7 @@ async function scan(files){
     const res=await authFetch('/functions/v1/read-screenshot',{method:'POST',body:JSON.stringify({images:imgs})});
     const j=await res.json().catch(()=>({}));if(!res.ok)throw {message:j.error||'Could not read the screenshot right now.'};
     const r=JSON.parse(j.content.map(c=>c.text||'').join('').match(/\{[\s\S]*\}/)[0]),T=r.trades||[];
-    if(!T.length)throw {message:'No trades found in that screenshot.'};
+    if(!T.length)throw {message:'No trades found in that screenshot.'};if(j.quota&&j.quota.per=='month'){const left=Math.max(0,j.quota.limit-j.quota.used);if(left<=5)setTimeout(()=>toast(left+' free scan'+(left==1?'':'s')+' left this month.'),1500)}
     const gross=+T.reduce((t,x)=>t+n(x.pnl),0).toFixed(2),q=T.reduce((t,x)=>t+n(x.qty),0),shown=+T.reduce((t,x)=>t+Math.abs(n(x.commissions))+Math.abs(n(x.fees)),0).toFixed(2),mine=+(q*S.rate).toFixed(2);
     if(draft!==me)return;
     Object.assign(draft,{date:r.date||draft.date||today(),basis:'net',net:+(gross-mine).toFixed(2),trades:T.map(t=>({symbol:t.symbol||'',side:/short|sell/i.test(t.side||'')?'Short':'Long',res:resOf(t),qty:t.qty??'',pnl:t.pnl??'',entry:t.entry??'',exit:t.exit??'',entryTime:t.entryTime||'',exitTime:t.exitTime||''}))});
@@ -814,17 +817,65 @@ async function ensureToken(){
 }
 async function authFetch(path,opt={}){await ensureToken();return fetch(SB.url+path,{...opt,headers:{apikey:SB.key,Authorization:'Bearer '+sess.access_token,'Content-Type':'application/json',...(opt.headers||{})}})}
 function resetLocal(){S={entries:[],expenses:[],recon:{},rate:1.22,withdrawals:[],taxPct:25,fx:null,deductFees:true,mode:'pa',prefs:{},dev:{}};sy={since:null,h:{}};persist();lsSet(K_SYNC,sy);try{localStorage.removeItem('futuresLedgerKey')}catch(e){}imgClear();applyPrefs()}
-async function doLogin(){
-  const em=$('#a-em').value.trim(),pw=$('#a-pw').value,m=$('#a-msg');
-  if(!em||!pw){m.className='msg err';m.textContent='Enter your email and password.';return}
-  m.className='msg';m.textContent='Signing in…';
+let aMode='in',pendReset=false;
+const backTo=()=>location.origin+location.pathname;
+function setAuth(m,msg,ok){aMode=m;const sh=(id,v)=>$(id).style.display=v?'':'none';
+  sh('#a-f-em',m!='reset');sh('#a-f-pw',m!='forgot');sh('#a-f-pw2',m=='up'||m=='reset');
+  $('#a-sub').textContent={in:'Sign in to sync your data on every device',up:'Create your free account. Your trades sync on every device.',forgot:"Enter your email and we'll send you a link to reset your password.",reset:'Choose a new password for your account.'}[m];
+  $('#a-pwl').textContent=m=='in'?'Password':m=='reset'?'New password (8+ characters)':'Create a password (8+ characters)';
+  $('#a-pw').autocomplete=m=='in'?'current-password':'new-password';
+  $('#a-go').textContent={in:'Sign in',up:'Create account',forgot:'Send reset link',reset:'Save new password'}[m];
+  $('#a-links').innerHTML=m=='in'?'<button data-act="authmode" data-m="up">New to Netted? Create an account</button><button data-act="authmode" data-m="forgot">Forgot password?</button>':m=='reset'?'':'<button data-act="authmode" data-m="in">Already have an account? Sign in</button>';
+  const g=$('#a-msg');g.className='msg'+(msg?(ok?' ok':' err'):'');g.textContent=msg||'';$('#a-pw').value='';$('#a-pw2').value='';}
+function finishLogin(j,quiet){const own=lsGet(K_OWN,null);
+  if(own&&own!==j.user.id){if(!confirm("This device still holds data from a different account. Replace it with this account's data?"))return false;resetLocal()}
+  setSess(j);lsSet(K_OWN,j.user.id);if(!quiet){$('#a-pw').value='';$('#a-msg').textContent='';render();hideAuth();revealApp();syncNow()}return true}
+const authErr=(j,r)=>{const t=String(j.error_description||j.msg||j.message||j.error||'');
+  if(r&&r.status==429||/rate limit/i.test(t))return 'Too many tries. Wait a few minutes and try again.';
+  if(/already registered|already exists/i.test(t))return 'That email already has an account. Sign in instead.';
+  if(/not confirmed/i.test(t))return 'Confirm your email first. Check your inbox for the link we sent.';
+  if(/signups? not allowed/i.test(t))return 'Sign-ups are closed right now.';
+  if(/invalid login/i.test(t))return 'Wrong email or password.';
+  if(/weak|at least/i.test(t))return 'Choose a stronger password (8+ characters, not a common one).';
+  return t||'Something went wrong. Try again.'};
+async function doAuth(){
+  const em=$('#a-em').value.trim(),pw=$('#a-pw').value,pw2=$('#a-pw2').value,m=$('#a-msg'),busy=t=>{m.className='msg';m.textContent=t},err=t=>{m.className='msg err';m.textContent=t};
+  const H={apikey:SB.key,'Content-Type':'application/json'};
   try{
-    const r=await fetch(SB.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify({email:em,password:pw})});
-    const j=await r.json();if(!r.ok)throw new Error(j.error_description||j.msg||'Could not sign in');
-    const own=lsGet(K_OWN,null);
-    if(own&&own!==j.user.id){if(!confirm("This device still holds data from a different account. Replace it with this account's data?")){m.textContent='';return}resetLocal()}
-    setSess(j);lsSet(K_OWN,j.user.id);$('#a-pw').value='';m.textContent='';render();hideAuth();revealApp();syncNow();
-  }catch(e){m.className='msg err';m.textContent=friendly(e)}
+    if(aMode=='in'){
+      if(!em||!pw)return err('Enter your email and password.');busy('Signing in…');
+      const r=await fetch(SB.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:H,body:JSON.stringify({email:em,password:pw})});
+      const j=await r.json().catch(()=>({}));if(!r.ok)return err(authErr(j,r));if(!finishLogin(j))m.textContent='';
+    }else if(aMode=='up'){
+      if(!/^\S+@\S+\.\S+$/.test(em))return err('Enter a valid email.');if(pw.length<8)return err('Use at least 8 characters for your password.');if(pw!==pw2)return err("The passwords don't match.");
+      busy('Creating your account…');
+      const r=await fetch(SB.url+'/auth/v1/signup?redirect_to='+encodeURIComponent(backTo()),{method:'POST',headers:H,body:JSON.stringify({email:em,password:pw})});
+      const j=await r.json().catch(()=>({}));if(!r.ok)return err(authErr(j,r));
+      if(j.access_token){finishLogin(j);toast('Welcome to Netted!');return}
+      setAuth('in','Almost done! We sent a confirmation link to '+em+'. Tap it to finish creating your account.',1);$('#a-em').value=em;
+    }else if(aMode=='forgot'){
+      if(!/^\S+@\S+\.\S+$/.test(em))return err('Enter the email you signed up with.');busy('Sending…');
+      const r=await fetch(SB.url+'/auth/v1/recover?redirect_to='+encodeURIComponent(backTo()),{method:'POST',headers:H,body:JSON.stringify({email:em})});
+      if(r.status==429)return err('Too many tries. Wait a few minutes and try again.');
+      setAuth('in','If that email has an account, a reset link is on its way. Check your inbox.',1);$('#a-em').value=em;
+    }else if(aMode=='reset'){
+      if(pw.length<8)return err('Use at least 8 characters for your password.');if(pw!==pw2)return err("The passwords don't match.");busy('Saving…');
+      const r=await authFetch('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:pw})});const j=await r.json().catch(()=>({}));if(!r.ok)return err(authErr(j,r));
+      pendReset=false;setAuth('in');hideAuth();revealApp();render();syncNow();toast('Password updated.');
+    }
+  }catch(e){err(friendly(e))}
+}
+const doLogin=doAuth;
+// Links from emails (confirm sign-up, reset password) land back here with the sign-in in the address.
+async function handleLink(){
+  const h=new URLSearchParams(location.hash.slice(1));if(!h.get('access_token')&&!h.get('error'))return;
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  if(h.get('error')){setAuth('in',/expired|invalid/i.test(h.get('error_description')||'')?'That link has expired. Sign in, or use "Forgot password?" to get a new one.':(h.get('error_description')||'That link did not work.'));return}
+  try{const tok=h.get('access_token'),r=await fetch(SB.url+'/auth/v1/user',{headers:{apikey:SB.key,Authorization:'Bearer '+tok}});if(!r.ok)throw new Error();
+    const user=await r.json(),j={access_token:tok,refresh_token:h.get('refresh_token'),expires_in:+h.get('expires_in')||3600,expires_at:+h.get('expires_at')||0,user};if(!j.expires_at)delete j.expires_at;
+    if(!finishLogin(j,1))return;
+    if(h.get('type')=='recovery'){pendReset=true;setAuth('reset')}else setTimeout(()=>toast('Email confirmed. Welcome to Netted!'),1600);
+  }catch(e){setAuth('in','That link did not work. Try signing in.')}
 }
 function applyRec(w){
   const k=w.kind+':'+w.id;
@@ -902,21 +953,21 @@ async function signOut(){
   if(!confirm('Sign out of this device? Your data stays safe in your account and comes back when you sign in again.'))return;
   if(sess){await syncNow();if(pendingCount()&&!confirm('Some changes have not synced yet. Sign out anyway and lose them on this device?'))return;
     try{await fetch(SB.url+'/auth/v1/logout',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+sess.access_token}})}catch(e){}}
-  resetLocal();[K_SESS,K_OWN,'futuresLedgerKey'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});sess=null;syncErr='';showAuth();render();
+  resetLocal();[K_SESS,K_OWN,'futuresLedgerKey'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});sess=null;syncErr='';setAuth('in');showAuth();render();
 }
 function revealApp(){const b=document.body;if(!b||!b.classList)return;b.classList.remove('boot');b.classList.add('bootin');setTimeout(()=>b.classList.remove('bootin'),800)}
 function intro(){
   const sp=$('#splash'),done=()=>{if(sp.remove)sp.remove()},rm=noAnim()||(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  if(rm){done();if(!sess)showAuth();else revealApp();return}
-  setTimeout(()=>{sp.classList.add('out');if(!sess)showAuth();else revealApp();setTimeout(done,700)},sess?850:1350);
+  if(rm){done();if(!sess||pendReset)showAuth();else revealApp();return}
+  setTimeout(()=>{sp.classList.add('out');if(!sess||pendReset)showAuth();else revealApp();setTimeout(done,700)},sess?850:1350);
   setTimeout(()=>{done();document.body&&document.body.classList&&document.body.classList.remove('boot')},6000);
 }
 function initSync(){
-  intro();if(sess)syncNow();
+  setAuth('in');handleLink().finally(()=>{intro();if(sess&&!pendReset)syncNow()});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sess)syncNow()});
   window.addEventListener('online',()=>{if(sess)syncNow()});
   setInterval(()=>{if(!document.hidden&&sess)syncNow()},60000);
-  $('#a-pw').addEventListener('keydown',e=>{if(e.key=='Enter')doLogin()});
+  ['#a-em','#a-pw','#a-pw2'].forEach(q=>$(q).addEventListener('keydown',e=>{if(e.key=='Enter')doAuth()}));
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 /* ---------- user settings ---------- */
@@ -1394,7 +1445,7 @@ document.addEventListener('click',e=>{
   else if(a=='csv')csv();else if(a=='xcsv')xcsv();
   else if(a=='backup')dlf('netted-backup-'+today()+'.json',JSON.stringify(S),'application/json');
   else if(a=='restore')$('#bk').click();
-  else if(a=='login')doLogin();else if(a=='syncnow')syncNow();else if(a=='signout')signOut()
+  else if(a=='login')doAuth();else if(a=='authmode')setAuth(D.m);else if(a=='syncnow')syncNow();else if(a=='signout')signOut()
   else if(a=='delete'){if(!draft._c){draft._c=1;g.textContent='Tap again to confirm delete';g.style.color='var(--dn)'}else{S.entries=S.entries.filter(v=>v.id!=draft.id);save();closeSheet();render();cleanImgs()}}
   else if(a=='xdelete'){if(!xd._c){xd._c=1;g.textContent='Tap again to confirm delete';g.style.color='var(--dn)'}else{S.expenses=S.expenses.filter(v=>v.id!=xd.id);save();closeSheet();render()}}
   else if(a=='xsave'){xd.date=$('#x-date').value||today();xd.amount=Math.abs(n($('#x-amt').value));xd.note=$('#x-note').value;delete xd._c;
