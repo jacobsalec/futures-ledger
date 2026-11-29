@@ -59,6 +59,11 @@ label{display:block;color:var(--mut);font-size:12px;margin:10px 0 4px}
 @keyframes nudge{0%,100%{transform:none}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}.nudge{animation:nudge .35s;border-color:var(--blu)!important}
 .rx{display:none}
 @media (hover:hover) and (pointer:fine){.rx{display:flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;margin-left:10px;border:0;border-radius:8px;background:none;color:var(--mut);font-size:14px;cursor:pointer;opacity:.55;transition:opacity .15s,background .15s,color .15s}.item:hover .rx{opacity:1}.item.row:has(>.rx)>div:first-child{flex:1;min-width:0;margin-right:12px}.rx:hover{background:color-mix(in srgb,var(--dn) 16%,transparent);color:var(--dn)}}
+.gyes{border:1.5px solid var(--up);border-radius:16px;padding:12px;background:color-mix(in srgb,var(--up) 7%,var(--card))}.gtag{font-weight:650;font-size:14px;margin-bottom:8px}.gtag.up{color:var(--up)}.gtag.dn{color:var(--dn)}
+.gtable{background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:12px}.gr{display:grid;grid-template-columns:1.3fr .6fr 1fr 1fr 1.2fr;gap:4px;padding:6px 9px;border-top:1px solid var(--line)}.gr:first-child{border-top:0;color:var(--mut);font-weight:600}.gr span:last-child{text-align:right;font-weight:600}
+.gno2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.gno{border:1.5px dashed var(--dn);border-radius:16px;padding:12px;opacity:.85;position:relative;overflow:hidden}.gsvg{width:100%;height:54px;display:block;opacity:.55}.gbal{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;opacity:.6}
+.gli{font-size:14px;line-height:1.5;padding:4px 0}.gplat{border-top:1px solid var(--line);padding:10px 2px}.gplat summary{cursor:pointer;font-weight:600;font-size:15px}.gplat div{color:var(--mut);font-size:14px;line-height:1.5;margin-top:6px}.gplat:last-of-type{border-bottom:1px solid var(--line)}
+.glink{background:none;border:0;color:var(--blu);font:inherit;font-size:14px;padding:8px;cursor:pointer}
 .savedchip{display:inline-flex;align-items:center;gap:5px;background:color-mix(in srgb,var(--up) 16%,transparent);border:1px solid color-mix(in srgb,var(--up) 50%,transparent);color:var(--up);border-radius:20px;padding:3px 10px;font-size:12.5px;font-weight:600}
 .wlb{display:inline-block;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700;vertical-align:1px;color:var(--bg)}.wlb.w{background:var(--up)}.wlb.l{background:var(--dn)}
 .x{background:none;border:0;color:var(--mut);font-size:20px;padding:4px 8px}
@@ -308,7 +313,7 @@ function render(){
   renderNav();
   let h='';
   if(tab=='home'){const tn=sum(E.filter(e=>e.date==t),'net');
-    const desk=matchMedia('(min-width:1000px)').matches,BTNS='<div class="stack"><button class="btn blue" data-act="manual">Add Trade</button><button class="btn out" data-act="scan">Read from screenshot</button><button class="btn alt" data-act="exp">Add expense</button></div>';
+    const desk=matchMedia('(min-width:1000px)').matches,BTNS='<div class="stack"><button class="btn blue" data-act="manual">Add Trade</button><button class="btn out" data-act="scan">Read from screenshot</button><button class="glink" data-act="guide" style="margin:-4px 0 0;align-self:center">What should I screenshot?</button><button class="btn alt" data-act="exp">Add expense</button></div>';
     h=`${hdr('<img class="logo logo-w" src="netted-logo.png" alt="Netted"><img class="logo logo-d" src="netted-logo-dark.png" alt="Netted">',1)}<div class="sub">${new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})} · <span class="syncs">${esc(syncLabel())}</span></div>
     <div class="card${evc()}"><div class="lbl">Today, net</div><div class="big dual ${cls(tn)}"><span>${odo('today',money(tn,1))}</span>${fxr()?`<span class="dc">${cm(tn*fxr(),1)} ${HC()}</span>`:''}</div></div>
     <div class="grid"><div class="card${evc()}"><div class="lbl">This month</div><div class="mid ${cls(net(ym))}">${odo('month',money(net(ym),1))}</div>${cadLine(net(ym),1,cls(net(ym)))}</div>
@@ -392,6 +397,33 @@ async function sendFb(){const tx=$('#fb-text').value.trim(),m=$('#fb-msg');if(tx
     if(!r.ok)throw new Error('Could not send it right now. Try again in a minute.');closeSheet();toast('Thanks! Your feedback was sent.')}
   catch(e){m.className='msg err';m.textContent=isNet(e)?"You're offline. Try again when you're connected.":e.message}}
 document.addEventListener('change',e=>{if(e.target.id!=='p-cur')return;S.prefs=S.prefs||{};S.prefs.cur=e.target.value;S.fx=null;fxTried=false;save();const y=getSc();render();setSc(y);if(!U())refreshFx();toast(U()?'Showing US dollars only.':'Showing amounts in '+HC()+' too.')});
+const guideSeen=()=>{try{return localStorage.getItem('futuresLedgerScanOk')=='1'}catch(e){return false}};
+function scanStart(into){if(into)pull();if(!guideSeen()){if(!into){draft=null;openSheet()}guideInto=into;paintGuide();return}scanInto=into;$('#file').click()}
+let guideInto=false;
+function paintGuide(){
+  const row=(a,b,c,d,e,cl)=>`<div class="gr"><span>${a}</span><span>${b}</span><span>${c}</span><span>${d}</span><span class="${cl||''}">${e}</span></div>`;
+  const plat=(t,b)=>`<details class="gplat"><summary>${t}</summary><div>${b}</div></details>`;
+  $('#pane').innerHTML=`<div class="row"><b style="font-size:20px">What to screenshot</b><button class="x" data-act="${guideInto?'guideback':'close'}">✕</button></div>
+  <div class="sub" style="margin:6px 0 14px">Netted reads the <b style="color:var(--tx)">list of your trades</b> for the day. It can't read trades off a chart.</div>
+  <div class="gyes"><div class="gtag up">✓ Screenshot this: your trade list</div>
+    <div class="gtable">${row('Symbol','Qty','Entry','Exit','P&L','')}${row('MNQZ6','2','09:34','09:41','+$151.40','up')}${row('MESZ6','1','10:02','10:15','+$78.84','up')}${row('MNQZ6','1','11:20','11:26','−$42.50','dn')}</div>
+    <div class="msg" style="margin:8px 0 0">Every trade that day, with the column names showing.</div></div>
+  <div class="gno2">
+    <div class="gno"><div class="gtag dn">✕ Not the chart</div><svg viewBox="0 0 120 54" class="gsvg" aria-hidden="true"><g stroke-width="2">${[[8,30,18],[20,24,14],[32,28,20],[44,18,12],[56,22,16],[68,14,10],[80,20,14],[92,10,12],[104,16,10]].map(([x,y,h],i)=>`<line x1="${x+3}" x2="${x+3}" y1="${y-5}" y2="${y+h+5}" stroke="${i%3==1?'var(--dn)':'var(--up)'}"/><rect x="${x}" y="${y}" width="6" height="${h}" fill="${i%3==1?'var(--dn)':'var(--up)'}"/>`).join('')}</g></svg></div>
+    <div class="gno"><div class="gtag dn">✕ Not your balance</div><div class="gbal"><div class="sub" style="margin:0;font-size:11px">Account balance</div><b style="font-size:18px">$51,240.18</b><div class="sub" style="margin:0;font-size:11px">Open P&L +$85.00</div></div></div>
+  </div>
+  <div class="card" style="margin-top:12px"><div class="lbl" style="margin-bottom:6px">For it to read perfectly</div>
+    <div class="gli">✓ All of that day's trades are showing. Long day? Take 2–4 screenshots and pick them all at once.</div>
+    <div class="gli">✓ The column names (symbol, quantity, prices, P&L) are in the picture.</div>
+    <div class="gli">✓ The date shows somewhere, or Netted uses today's date.</div>
+    <div class="gli">✓ A phone photo of your screen works too. Hold it straight, in focus, with no glare.</div></div>
+  <div class="lbl" style="margin:14px 0 6px">Where to find it</div>
+  ${plat('Tradovate (and most prop firms)','Click <b>Reports</b> on the right side, then the <b>Performance</b> tab. Pick the day and scroll down to the list of trades.')}
+  ${plat('TopstepX','Open the <b>Trades</b> tab in the panel at the bottom of the screen (not Orders).')}
+  ${plat('NinjaTrader 8','Control Center → <b>New → Trade Performance</b>. Set the date to that day, then open the <b>Trades</b> tab.')}
+  ${plat('Rithmic R|Trader Pro','Click <b>Recent Orders</b> for today, or <b>Order History</b> for an earlier day. Netted pairs the buys and sells into trades for you.')}
+  ${plat('Another platform','Look for a tab called Trades, Trade History, Performance or Fills. You want the one that lists each trade with its P&L.')}
+  <div class="stack" style="margin-top:16px"><button class="btn blue" data-act="guidego">Choose screenshot</button></div>`;stag()}
 /* ---------- weekly review ---------- */
 let rvk=null,rvRate=0,rvEdit=false;
 const RATE_TXT={1:'Rough week',2:'Below par',3:'Okay week',4:'Solid week',5:'Followed the plan perfectly'};
@@ -599,7 +631,7 @@ function paint0(){
   const d=draft;if(!d)return;d.tags=d.tags||[];if(!d._n){d._n=1;d.mode=d.mode||'pa';d.basis=d.basis||'net';d.accounts=Math.max(1,parseInt(d.accounts)||1);if(d.amt!==undefined&&d.amt!=='')d.net=d.amt;else if(d.basis=='gross'&&d.gross!==undefined&&d.gross!=='')d.net=d.gross}if(!d.trades||!d.trades.length)d.trades=[{symbol:'',side:'Long',qty:(n(d.micros)/(d.accounts||1))||'',pnl:''}];if(!d.trades.some(t=>n(t.qty))&&n(d.micros)){const q=+(n(d.micros)/(d.accounts||1)/d.trades.length).toFixed(4);d.trades.forEach(t=>t.qty=q)}setTimeout(calc,0);setTimeout(loadImgs,0);if(!d.imgs)d.imgs=[];
   $('#pane').innerHTML=`<div class="row"><b style="font-size:20px">Trade Info</b><button class="x" data-act="close">✕</button></div>
   ${status=='~'?`<div class="card scanning"><span class="spin" aria-hidden="true"></span><div><b>Reading your screenshot…</b><div class="sub" style="margin:0">Usually a few seconds. If everything reads cleanly, your trades are saved automatically.</div></div></div>`:`<button class="btn out" data-act="scanhere" style="margin-top:10px;padding:11px">Read trades from a screenshot</button>`}
-  ${status&&status!='~'?`<div class="msg ${status.startsWith('!')?'err':''}">${esc(status.replace(/^!/,''))}</div>`:''}
+  ${status&&status!='~'?`<div class="msg ${status.startsWith('!')?'err':''}">${esc(status.replace(/^!/,''))}</div>`:''}${status.startsWith&&status.startsWith('!')?'<button class="btn alt" data-act="guide" style="margin-top:8px;padding:10px">See what to screenshot</button>':status=='~'?'':'<div style="text-align:center"><button class="glink" data-act="guide">What should I screenshot?</button></div>'}
   <label>Date</label><input type="date" id="f-date" value="${esc(d.date)}">
   <label>Account</label><div class="seg">${MODES.map(k=>`<button style="flex:1" data-emode="${k}" class="${(d.mode||'pa')==k?modeOn(k):''}">${modeName(k)}</button>`).join('')}</div>
   <label style="text-align:center">Number of accounts</label><div class="row" style="justify-content:center;gap:8px"><button class="chip" data-acc="-1" style="margin:0;font-size:22px;padding:2px 18px;line-height:1.3">−</button><input id="f-acc" inputmode="numeric" value="${esc(d.accounts||1)}" style="width:76px;text-align:center"><button class="chip" data-acc="1" style="margin:0;font-size:22px;padding:2px 18px;line-height:1.3">+</button></div>
@@ -795,7 +827,8 @@ async function scan(files){
     const res=await authFetch('/functions/v1/read-screenshot',{method:'POST',body:JSON.stringify({images:imgs})});
     const j=await res.json().catch(()=>({}));if(!res.ok)throw {message:j.error||'Could not read the screenshot right now.'};
     const r=JSON.parse(j.content.map(c=>c.text||'').join('').match(/\{[\s\S]*\}/)[0]),T=r.trades||[];
-    if(!T.length)throw {message:'No trades found in that screenshot.'};if(j.quota&&j.quota.per=='month'){const left=Math.max(0,j.quota.limit-j.quota.used);if(left<=5)setTimeout(()=>toast(left+' free scan'+(left==1?'':'s')+' left this month.'),1500)}
+    if(!T.length)throw {message:({chart:"That looks like a chart. Netted can't read trades off a chart. Screenshot your list of trades for the day instead.",account_summary:"That looks like your account balance or summary. Screenshot your list of trades for the day instead.",positions:"That shows open positions. Screenshot your list of finished trades for the day instead.",unreadable:"That picture is too blurry or small to read. Try a sharper screenshot of your trade list."})[r.screen]||"No trades found in that screenshot. Make sure it shows your list of trades for the day."};
+    try{localStorage.setItem('futuresLedgerScanOk','1')}catch(e){}if(j.quota&&j.quota.per=='month'){const left=Math.max(0,j.quota.limit-j.quota.used);if(left<=5)setTimeout(()=>toast(left+' free scan'+(left==1?'':'s')+' left this month.'),1500)}
     const inc=!!r.pnlIncludesFees;if(inc)T.forEach(t=>{if(t.pnl!=null&&t.pnl!=='')t.pnl=+(n(t.pnl)+n(t.qty)*S.rate).toFixed(2)});
     const gross=+T.reduce((t,x)=>t+n(x.pnl),0).toFixed(2),q=T.reduce((t,x)=>t+n(x.qty),0),shown=+T.reduce((t,x)=>t+Math.abs(n(x.commissions))+Math.abs(n(x.fees)),0).toFixed(2),mine=+(q*S.rate).toFixed(2);
     if(draft!==me)return;
@@ -804,8 +837,8 @@ async function scan(files){
     for(const f of [...files].slice(0,4)){if((draft.imgs||[]).length>=8)break;try{const v=await imgFromFile(f),id=uid();await imgPut(id,v);imgCache.set(id,v.url);(draft.imgs=draft.imgs||[]).push(id)}catch(x){}}
     const clean=r.date&&T.every(t=>t.pnl!=null&&t.pnl!==''&&isFinite(+t.pnl)&&n(t.qty)>0)&&(!shown||Math.abs(shown-mine)<.05);
     if(clean&&draft===me&&(!into||!draft.id)){const o=commitDraft(1);if((o.mode||'pa')!==S.mode)toast('Saved as '+modeName(o.mode)+'. Switch modes to see it.');return}
-  }catch(e){status='!'+(e.message||'Could not read the screenshot.')+' You can still enter the day manually.'}
-  if(draft===me)paint(1);
+  }catch(e){status='!'+(e.message||'Could not read the screenshot.')+' You can also enter the day by hand below.'}
+  if(draft===me){paint(1);if(status.startsWith('!'))['#sheet','#pane','.sheet-body'].forEach(q=>{const el=$(q);if(el)el.scrollTop=0})}
 }
 /* ---------- cloud sync (Supabase) ---------- */
 const SB={url:'https://vvvhjuasszkutwdlcsfu.supabase.co',key:'sb_publishable_sc7tnxPSMm2NCnLpYnYuOw_vkAabM1h'};
@@ -1400,8 +1433,11 @@ document.addEventListener('click',e=>{
   if(D.cat){xd.cat=D.cat;[...g.parentNode.children].forEach(c=>c.classList.toggle('on',c===g));return}
   if(D.del!==undefined){pull();draft.trades.splice(+D.del,1);if(!draft.trades.length)draft.micros='';paint();return}
   const a=D.act;
-  if(a=='scan'){scanInto=false;$('#file').click()}
-  else if(a=='scanhere'){pull();scanInto=true;$('#file').click()}
+  if(a=='scan')scanStart(false);
+  else if(a=='scanhere')scanStart(true);
+  else if(a=='guide'){if(draft&&$('#sheet').classList.contains('open')){pull();guideInto=true}else{guideInto=false;draft=null;openSheet()}paintGuide()}
+  else if(a=='guidego'){scanInto=guideInto;try{localStorage.setItem('futuresLedgerGuideShown','1')}catch(e){}if(guideInto)paint(1);$('#file').click()}
+  else if(a=='guideback')paint(1);
   else if(a=='manual'){draft=newDraft();status='';openSheet();paint(1)}
   else if(a=='exp'){xd={id:null,date:today(),amount:'',cat:'Platform',note:''};openSheet();paintX();stag()}
   else if(a=='flip'){const f=$('#f-net'),t=String(f.value).trim();f.value=/^[-\u2212]/.test(t)?t.replace(/^[-\u2212]/,''):'-'+t;calc()}
