@@ -97,9 +97,20 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
 footer a{color:var(--mut);text-decoration:none;margin-right:18px}footer a:hover{color:var(--tx)}
 @media (max-width:900px){.hero{grid-template-columns:1fr;padding-top:44px;padding-bottom:64px;gap:44px}.steps,.feats,.plans{grid-template-columns:1fr}.who{min-height:0}nav .links a.hide{display:none}section{padding:64px 0}}
 @media (prefers-reduced-motion:no-preference){.phone{animation:float 7s ease-in-out infinite}@keyframes float{50%{transform:translateY(-8px)}}}
+#splash{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;transition:opacity .55s ease;animation:spSafe .5s ease 3s forwards}
+#splash.out{opacity:0;pointer-events:none}
+#splash img{width:120px;height:auto;opacity:0;transform:scale(.85);animation:lg .75s cubic-bezier(.2,.8,.2,1) .1s forwards}
+@keyframes lg{to{opacity:1;transform:none}}
+@keyframes spSafe{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#splash{display:none}}
 </style>
+<script>
+// A refresh always starts at the top of the page (links to a section like #pricing still work on a fresh visit).
+try{history.scrollRestoration='manual';var nv=performance.getEntriesByType('navigation')[0];if(nv&&nv.type==='reload'&&location.hash)history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+</script>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><img src="app/netted-arrow.png" alt=""></div>
 <nav><div class="wrap">
   <a href="./" aria-label="Netted home"><img src="netted-logo.png" alt="Netted"></a>
   <div class="links"><a class="hide" href="#how">How it works</a><a class="hide" href="#pricing">Pricing</a><a href="app/">Sign in</a><a class="btn blue sm" href="app/">Try it free</a></div>
@@ -210,6 +221,14 @@ document.querySelectorAll('.faq details').forEach(d=>{
     else{d.classList.remove('on');const end=()=>{if(!d.classList.contains('on'))d.open=false};a.addEventListener('transitionend',end,{once:true});setTimeout(end,400)}
   });
 });
+</script>
+<script>
+(function(){
+  if(!location.hash)window.scrollTo({top:0,left:0,behavior:'instant'});
+  var sp=document.getElementById('splash');if(!sp)return;
+  var go=function(){setTimeout(function(){sp.classList.add('out');setTimeout(function(){sp.remove()},600)},800)};
+  if(document.readyState==='complete')go();else window.addEventListener('load',go);
+})();
 </script>
 </body>
 </html>
