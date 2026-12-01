@@ -80,11 +80,16 @@ h2{font-size:clamp(30px,4.2vw,44px);line-height:1.1;letter-spacing:-.03em;margin
 .founder b{color:var(--up)}
 .faq{max-width:780px}
 details{border-bottom:1px solid var(--line);padding:18px 0}
-summary{cursor:pointer;font-weight:650;font-size:18px;list-style:none;display:flex;justify-content:space-between;gap:16px}
+summary{cursor:pointer;font-weight:650;font-size:18px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px}
 summary::-webkit-details-marker{display:none}
-summary::after{content:"+";color:var(--mut);font-weight:400;font-size:22px;line-height:1}
-details[open] summary::after{content:"–"}
-details p{color:#cfcdc5;margin:10px 0 0}
+summary::after{content:"";flex:none;width:14px;height:14px;background:linear-gradient(var(--mut),var(--mut)) center/14px 2px no-repeat,linear-gradient(var(--mut),var(--mut)) center/2px 14px no-repeat;transition:transform .3s ease}
+details.on summary::after{transform:rotate(135deg)}
+.ans{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
+.ans>div{overflow:hidden}
+details.on .ans{grid-template-rows:1fr}
+.ans p{color:#cfcdc5;margin:10px 0 0;opacity:0;transform:translateY(-4px);transition:opacity .25s ease,transform .3s ease}
+details.on .ans p{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.ans,.ans p,summary::after{transition:none}}
 .final{text-align:center;padding:96px 0}
 .final .sub{margin:0 auto 30px}
 footer{border-top:1px solid var(--line);padding:32px 0 48px;color:var(--mut);font-size:14px}
@@ -178,12 +183,12 @@ footer a{color:var(--mut);text-decoration:none;margin-right:18px}footer a:hover{
 
 <section><div class="wrap faq">
   <h2>Questions</h2>
-  <details><summary>Do I have to connect my broker or give you my password?</summary><p>No. Netted never asks for your broker or prop firm login. You upload a screenshot or photo of your trades, and that's it.</p></details>
-  <details><summary>What should I screenshot?</summary><p>The list of your trades for the day: your platform's trade history, performance report or fills, with the column names showing. Not the chart. The app shows you exactly where to find it on each platform before your first scan.</p></details>
-  <details><summary>How accurate is it?</summary><p>Very, on a clear screenshot of a trade list. It also checks the fees against your settings, and if something doesn't add up it opens the trade for you to check before saving. You can edit anything afterwards.</p></details>
-  <details><summary>Is my data private?</summary><p>Yes. Only you can see your trades. We don't sell data, show ads or use trackers, and you can export or delete everything at any time. Read the <a href="privacy.html">privacy policy</a>.</p></details>
-  <details><summary>Can I cancel any time?</summary><p>Yes. Paid plans renew until you cancel, and you keep access until the end of the period you've paid for. The free plan is free forever.</p></details>
-  <details><summary>Is this financial or tax advice?</summary><p>No. Netted is a journal and record-keeping tool. Always check your numbers and talk to a professional about your taxes.</p></details>
+  <details><summary>Do I have to connect my broker or give you my password?</summary><div class="ans"><div><p>No. Netted never asks for your broker or prop firm login. You upload a screenshot or photo of your trades, and that's it.</p></div></div></details>
+  <details><summary>What should I screenshot?</summary><div class="ans"><div><p>The list of your trades for the day: your platform's trade history, performance report or fills, with the column names showing. Not the chart. The app shows you exactly where to find it on each platform before your first scan.</p></div></div></details>
+  <details><summary>How accurate is it?</summary><div class="ans"><div><p>Very, on a clear screenshot of a trade list. It also checks the fees against your settings, and if something doesn't add up it opens the trade for you to check before saving. You can edit anything afterwards.</p></div></div></details>
+  <details><summary>Is my data private?</summary><div class="ans"><div><p>Yes. Only you can see your trades. We don't sell data, show ads or use trackers, and you can export or delete everything at any time. Read the <a href="privacy.html">privacy policy</a>.</p></div></div></details>
+  <details><summary>Can I cancel any time?</summary><div class="ans"><div><p>Yes. Paid plans renew until you cancel, and you keep access until the end of the period you've paid for. The free plan is free forever.</p></div></div></details>
+  <details><summary>Is this financial or tax advice?</summary><div class="ans"><div><p>No. Netted is a journal and record-keeping tool. Always check your numbers and talk to a professional about your taxes.</p></div></div></details>
 </div></section>
 
 <div class="wrap final">
@@ -193,8 +198,18 @@ footer a{color:var(--mut);text-decoration:none;margin-right:18px}footer a:hover{
 </div>
 
 <footer><div class="wrap">
-  <div><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="mailto:hello@netted.ca">hello@netted.ca</a></div>
+  <div><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="mailto:support@netted.ca">support@netted.ca</a></div>
   <div>© 2026 Netted · Made in Canada</div>
 </div></footer>
+<script>
+document.querySelectorAll('.faq details').forEach(d=>{
+  const s=d.querySelector('summary'),a=d.querySelector('.ans');
+  s.addEventListener('click',e=>{
+    e.preventDefault();
+    if(!d.open){d.open=true;requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add('on')))}
+    else{d.classList.remove('on');const end=()=>{if(!d.classList.contains('on'))d.open=false};a.addEventListener('transitionend',end,{once:true});setTimeout(end,400)}
+  });
+});
+</script>
 </body>
 </html>

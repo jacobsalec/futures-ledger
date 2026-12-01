@@ -436,7 +436,7 @@ function paintDel(){$('#pane').innerHTML=`<div class="row"><b style="font-size:2
   <div class="stack" style="margin-top:12px"><button class="btn" style="background:var(--dn);color:#fff" data-act="delgo">Delete my account forever</button><button class="btn alt" data-act="close">Keep my account</button></div>`;stag()}
 async function delAccount(){const m=$('#del-msg');if($('#del-in').value.trim().toUpperCase()!=='DELETE'){m.className='msg err';m.textContent='Type DELETE in the box to confirm.';return}
   m.className='msg';m.textContent='Deleting…';
-  try{const r=await authFetch('/rest/v1/rpc/delete_my_account',{method:'POST',body:'{}'});if(!r.ok)throw new Error('Could not delete your account right now. Try again, or email hello@netted.ca.');
+  try{const r=await authFetch('/rest/v1/rpc/delete_my_account',{method:'POST',body:'{}'});if(!r.ok)throw new Error('Could not delete your account right now. Try again, or email support@netted.ca.');
     closeSheet();resetLocal();[K_SESS,K_OWN,'futuresLedgerKey','futuresLedgerScanOk'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});sess=null;syncErr='';setAuth('in','Your account and all its data were deleted.',1);showAuth();render()}
   catch(e){m.className='msg err';m.textContent=isNet(e)?"You're offline. Connect to the internet and try again.":e.message}}
 function ask(o){return new Promise(res=>{const d=document.createElement('div');d.className='dlg';
@@ -1096,7 +1096,7 @@ function settingsHTML(){
     <div class="stack" style="margin:8px 0 0"><button class="btn alt" data-act="syncnow">Sync now</button><button class="btn alt" data-act="chpw">Change password</button><button class="btn alt" data-act="signout" style="color:var(--dn)">Sign out</button></div>
     <div style="text-align:center;margin-top:6px"><button class="glink" data-act="delacct" style="color:var(--mut);font-size:13px">Delete my account</button></div>`:'<div class="msg">Preview mode: sign-in and syncing are off here.</div>'}</div>
 
-  <div class="msg" style="text-align:center;margin-bottom:6px"><a href="../privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="../terms.html" target="_blank" rel="noopener">Terms of use</a> · <a href="mailto:hello@netted.ca">hello@netted.ca</a></div>
+  <div class="msg" style="text-align:center;margin-bottom:6px"><a href="../privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="../terms.html" target="_blank" rel="noopener">Terms of use</a> · <a href="mailto:support@netted.ca">support@netted.ca</a></div>
   <div class="msg" style="text-align:center">Colours, name and photo follow you to every device you sign in on. Theme, text size and animations stay on each device.</div>`;
 }
 async function changePw(){
