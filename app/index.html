@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-title" content="Netted">
 <meta name="application-name" content="Netted">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1f1e1d">
 <style>
@@ -65,6 +65,9 @@ label{display:block;color:var(--mut);font-size:12px;margin:10px 0 4px}
 .gli{font-size:14px;line-height:1.5;padding:4px 0}.gplat{border-top:1px solid var(--line);padding:10px 2px}.gplat summary{cursor:pointer;font-weight:600;font-size:15px}.gplat div{color:var(--mut);font-size:14px;line-height:1.5;margin-top:6px}.gplat:last-of-type{border-bottom:1px solid var(--line)}
 .msg a{color:var(--blu);text-decoration:none}.msg a:hover{text-decoration:underline}
 .glink{background:none;border:0;color:var(--blu);font:inherit;font-size:14px;padding:8px;cursor:pointer}
+.dlg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;transition:opacity .18s}.dlg.on{opacity:1}
+.dlg-box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 20px 18px;width:100%;max-width:380px;box-shadow:0 30px 80px -20px rgba(0,0,0,.6);transform:scale(.96);transition:transform .18s}.dlg.on .dlg-box{transform:none}
+.dlg-t{font-size:18px;font-weight:650;margin-bottom:8px}.dlg-b{color:var(--mut);font-size:15px;line-height:1.5}.dlg-b b{color:var(--tx)}.dlg-a{display:flex;gap:10px;margin-top:18px}.dlg-a .btn{flex:1;margin:0}.btn.dng{background:var(--dn);color:#fff;border:0}.dlg-a .btn:focus:not(:focus-visible){outline:none;box-shadow:none}
 .savedchip{display:inline-flex;align-items:center;gap:5px;background:color-mix(in srgb,var(--up) 16%,transparent);border:1px solid color-mix(in srgb,var(--up) 50%,transparent);color:var(--up);border-radius:20px;padding:3px 10px;font-size:12.5px;font-weight:600}
 .wlb{display:inline-block;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700;vertical-align:1px;color:var(--bg)}.wlb.w{background:var(--up)}.wlb.l{background:var(--dn)}
 .x{background:none;border:0;color:var(--mut);font-size:20px;padding:4px 8px}
@@ -436,6 +439,12 @@ async function delAccount(){const m=$('#del-msg');if($('#del-in').value.trim().t
   try{const r=await authFetch('/rest/v1/rpc/delete_my_account',{method:'POST',body:'{}'});if(!r.ok)throw new Error('Could not delete your account right now. Try again, or email hello@netted.ca.');
     closeSheet();resetLocal();[K_SESS,K_OWN,'futuresLedgerKey','futuresLedgerScanOk'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});sess=null;syncErr='';setAuth('in','Your account and all its data were deleted.',1);showAuth();render()}
   catch(e){m.className='msg err';m.textContent=isNet(e)?"You're offline. Connect to the internet and try again.":e.message}}
+function ask(o){return new Promise(res=>{const d=document.createElement('div');d.className='dlg';
+  d.innerHTML=`<div class="dlg-box" role="dialog" aria-modal="true" aria-labelledby="dlg-t"><div class="dlg-t" id="dlg-t">${esc(o.title)}</div>${o.body?`<div class="dlg-b">${o.body}</div>`:''}<div class="dlg-a">${o.cancel===false?'':`<button class="btn alt" data-d="0">${esc(o.cancel||'Cancel')}</button>`}<button class="btn ${o.danger?'dng':'blue'}" data-d="1">${esc(o.ok||'OK')}</button></div></div>`;
+  const done=v=>{d.classList.remove('on');setTimeout(()=>d.remove(),180);document.removeEventListener('keydown',key);res(v)};
+  const key=e=>{if(e.key==='Escape')done(false);if(e.key==='Enter'){e.preventDefault();done(true)}};
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)done(b.dataset.d==='1');else if(e.target===d&&o.cancel!==false)done(false)});
+  document.addEventListener('keydown',key);document.body.appendChild(d);requestAnimationFrame(()=>{d.classList.add('on');const f=d.querySelector('[data-d="1"]');if(f)f.focus()})})}
 /* ---------- weekly review ---------- */
 let rvk=null,rvRate=0,rvEdit=false;
 const RATE_TXT={1:'Rough week',2:'Below par',3:'Okay week',4:'Solid week',5:'Followed the plan perfectly'};
@@ -889,8 +898,8 @@ function setAuth(m,msg,ok){aMode=m;const sh=(id,v)=>$(id).style.display=v?'':'no
   $('#a-go').textContent={in:'Sign in',up:'Create account',forgot:'Send reset link',reset:'Save new password'}[m];
   $('#a-links').innerHTML=m=='in'?'<button data-act="authmode" data-m="up">New to Netted? Create an account</button><button data-act="authmode" data-m="forgot">Forgot password?</button>':m=='reset'?'':'<button data-act="authmode" data-m="in">Already have an account? Sign in</button>';
   const g=$('#a-msg');g.className='msg'+(msg?(ok?' ok':' err'):'');g.textContent=msg||'';$('#a-pw').value='';$('#a-pw2').value='';}
-function finishLogin(j,quiet){const own=lsGet(K_OWN,null);
-  if(own&&own!==j.user.id){if(!confirm("This device still holds data from a different account. Replace it with this account's data?"))return false;resetLocal()}
+async function finishLogin(j,quiet){const own=lsGet(K_OWN,null);
+  if(own&&own!==j.user.id){if(!await ask({title:'Switch accounts on this device?',body:"This device still has data from a different Netted account. Signing in replaces it with this account's data. The other account's data stays safe in that account.",ok:'Switch account'}))return false;resetLocal()}
   setSess(j);lsSet(K_OWN,j.user.id);if(!quiet){$('#a-pw').value='';$('#a-msg').textContent='';render();hideAuth();revealApp();syncNow()}return true}
 const authErr=(j,r)=>{const t=String(j.error_description||j.msg||j.message||j.error||'');
   if(r&&r.status==429||/rate limit/i.test(t))return 'Too many tries. Wait a few minutes and try again.';
@@ -907,13 +916,13 @@ async function doAuth(){
     if(aMode=='in'){
       if(!em||!pw)return err('Enter your email and password.');busy('Signing in…');
       const r=await fetch(SB.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:H,body:JSON.stringify({email:em,password:pw})});
-      const j=await r.json().catch(()=>({}));if(!r.ok)return err(authErr(j,r));if(!finishLogin(j))m.textContent='';
+      const j=await r.json().catch(()=>({}));if(!r.ok)return err(authErr(j,r));if(!await finishLogin(j))m.textContent='';
     }else if(aMode=='up'){
       if(!/^\S+@\S+\.\S+$/.test(em))return err('Enter a valid email.');if(pw.length<8)return err('Use at least 8 characters for your password.');if(pw!==pw2)return err("The passwords don't match.");
       busy('Creating your account…');
       const r=await fetch(SB.url+'/auth/v1/signup?redirect_to='+encodeURIComponent(backTo()),{method:'POST',headers:H,body:JSON.stringify({email:em,password:pw})});
       const j=await r.json().catch(()=>({}));if(!r.ok)return err(authErr(j,r));
-      if(j.access_token){finishLogin(j);toast('Welcome to Netted!');return}
+      if(j.access_token){if(await finishLogin(j))toast('Welcome to Netted!');return}
       setAuth('in','Almost done! We sent a confirmation link to '+em+'. Tap it to finish creating your account.',1);$('#a-em').value=em;
     }else if(aMode=='forgot'){
       if(!/^\S+@\S+\.\S+$/.test(em))return err('Enter the email you signed up with.');busy('Sending…');
@@ -935,7 +944,7 @@ async function handleLink(){
   if(h.get('error')){setAuth('in',/expired|invalid/i.test(h.get('error_description')||'')?'That link has expired. Sign in, or use "Forgot password?" to get a new one.':(h.get('error_description')||'That link did not work.'));return}
   try{const tok=h.get('access_token'),r=await fetch(SB.url+'/auth/v1/user',{headers:{apikey:SB.key,Authorization:'Bearer '+tok}});if(!r.ok)throw new Error();
     const user=await r.json(),j={access_token:tok,refresh_token:h.get('refresh_token'),expires_in:+h.get('expires_in')||3600,expires_at:+h.get('expires_at')||0,user};if(!j.expires_at)delete j.expires_at;
-    if(!finishLogin(j,1))return;
+    if(!await finishLogin(j,1))return;
     if(h.get('type')=='recovery'){pendReset=true;setAuth('reset')}else setTimeout(()=>toast('Email confirmed. Welcome to Netted!'),1600);
   }catch(e){setAuth('in','That link did not work. Try signing in.')}
 }
@@ -1012,8 +1021,8 @@ async function syncNow(){
   syncing=false;updateSyncUI();
 }
 async function signOut(){
-  if(!confirm('Sign out of this device? Your data stays safe in your account and comes back when you sign in again.'))return;
-  if(sess){await syncNow();if(pendingCount()&&!confirm('Some changes have not synced yet. Sign out anyway and lose them on this device?'))return;
+  if(!await ask({title:'Sign out?',body:'Your data stays safe in your account and comes back when you sign in again.',ok:'Sign out',danger:true}))return;
+  if(sess){await syncNow();if(pendingCount()&&!await ask({title:"Some changes haven't synced",body:"You're offline or the sync didn't finish, so signing out now would lose them on this device. Connect to the internet and tap Sync now first.",ok:'Sign out anyway',cancel:'Keep me signed in',danger:true}))return;
     try{await fetch(SB.url+'/auth/v1/logout',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+sess.access_token}})}catch(e){}}
   resetLocal();[K_SESS,K_OWN,'futuresLedgerKey'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});sess=null;syncErr='';setAuth('in');showAuth();render();
 }
@@ -1086,14 +1095,18 @@ function settingsHTML(){
   <div class="card"><div class="lbl" style="margin-bottom:6px">Account</div>${sess?`<div class="row"><span>Signed in as</span><b style="font-weight:500;font-size:14px">${esc(sess.email||'')}</b></div><div class="msg syncs">${esc(syncLabel())}</div>
     <div class="stack" style="margin:8px 0 0"><button class="btn alt" data-act="syncnow">Sync now</button><button class="btn alt" data-act="chpw">Change password</button><button class="btn alt" data-act="signout" style="color:var(--dn)">Sign out</button></div>
     <div style="text-align:center;margin-top:6px"><button class="glink" data-act="delacct" style="color:var(--mut);font-size:13px">Delete my account</button></div>`:'<div class="msg">Preview mode: sign-in and syncing are off here.</div>'}</div>
-  <div class="msg" style="font-size:11px;word-break:break-word;margin-top:0">Layout info: ${esc(diagText())}</div>
+
   <div class="msg" style="text-align:center;margin-bottom:6px"><a href="../privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="../terms.html" target="_blank" rel="noopener">Terms of use</a> · <a href="mailto:hello@netted.ca">hello@netted.ca</a></div>
   <div class="msg" style="text-align:center">Colours, name and photo follow you to every device you sign in on. Theme, text size and animations stay on each device.</div>`;
 }
 async function changePw(){
-  const a=prompt('New password (at least 8 characters):');if(!a)return;if(a.length<8){toast('That password is too short.');return}
-  if(prompt('Type the new password again:')!==a){toast("Those didn't match.");return}
-  try{const r=await authFetch('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:a})});const j=await r.json().catch(()=>({}));toast(r.ok?'Password changed.':(j.msg||j.message||'Could not change the password.'))}catch(e){toast(isNet(e)?'You are offline.':e.message)}
+  const em=sess&&sess.email;if(!em){toast('Sign in first.');return}
+  if(!await ask({title:'Change your password',body:`We'll email a secure link to <b>${esc(em)}</b>. Open it to choose a new password.`,ok:'Send reset link'}))return;
+  try{const r=await fetch(SB.url+'/auth/v1/recover?redirect_to='+encodeURIComponent(backTo()),{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify({email:em})});
+    if(r.status==429){await ask({title:'Please wait a moment',body:'A reset link was sent very recently. Check your inbox (and spam), or try again in a few minutes.',ok:'OK',cancel:false});return}
+    if(!r.ok)throw new Error('Could not send the email right now. Try again in a minute.');
+    await ask({title:'Check your email',body:`We sent a password reset link to <b>${esc(em)}</b>. Open it to choose a new password. It may take a minute, so check your spam folder too.`,ok:'Got it',cancel:false})}
+  catch(e){toast(isNet(e)?"You're offline. Connect and try again.":e.message)}
 }
 /* ---------- screenshots attached to a day's notes ---------- */
 const imgCache=new Map(),memImgs=new Map();let idbP=null;
@@ -1546,7 +1559,7 @@ $('#csvin').addEventListener('change',async e=>{const fs=[...e.target.files];e.t
   save();render();
   const a=[];if(T.days)a.push(T.days+' day'+(T.days==1?'':'s'));if(T.exp)a.push(T.exp+' expense'+(T.exp==1?'':'s'));if(T.pay)a.push(T.pay+' payout'+(T.pay==1?'':'s'));
   toast((a.length?'Imported '+a.join(', ')+'.':'Nothing new to import.')+(T.dup?' Skipped '+T.dup+' already here.':'')+(T.bad?' '+T.bad+' row'+(T.bad==1?'':'s')+' had no valid date.':'')+(unk?' '+unk+' file'+(unk==1?'':'s')+" didn't look like a CSV exported from this app.":''))});
-$('#bk').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!Array.isArray(o.entries))throw 0;if(confirm('Replace everything in the app with this backup ('+o.entries.length+' days)?')){S=Object.assign({entries:[],expenses:[],recon:{},rate:1.22,withdrawals:[],taxPct:25,fx:null,deductFees:true,mode:'pa',prefs:{},dev:{}},o);save();render()}}catch(x){alert('That file is not a valid backup.')}};r.readAsText(f)});
+$('#bk').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!Array.isArray(o.entries))throw 0;ask({title:'Restore this backup?',body:'Everything in the app will be replaced with this backup ('+o.entries.length+' days). This can\'t be undone.',ok:'Restore',danger:true}).then(y=>{if(y){S=Object.assign({entries:[],expenses:[],recon:{},rate:1.22,withdrawals:[],taxPct:25,fx:null,deductFees:true,mode:'pa',prefs:{},dev:{}},o);save();render();toast('Backup restored.')}})}catch(x){ask({title:"That file didn't work",body:"It isn't a Netted backup file. Choose a file you exported from Settings → Backup and export.",ok:'OK',cancel:false})}};r.readAsText(f)});
 $('#sheet').addEventListener('click',e=>{if(e.target.id=='sheet')closeSheet()});
 {const sm=(S.prefs||{}).startMode;if(sm==='pa'||sm==='eval'||sm==='sim')S.mode=sm}
 applyPrefs();
