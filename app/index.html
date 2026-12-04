@@ -844,6 +844,7 @@ const mapT=t=>({symbol:t.symbol||'',side:/short|sell/i.test(t.side||'')?'Short':
 const acName=t=>String(t.account||'').trim();
 // A first guess at an account's type from its name (Apex "PA-APEX-…", Topstep "XFA"/"PRAC", "EVAL", "Combine"…). Always confirmed by the person the first time.
 function acGuess(a){const s=a.toLowerCase();if(/prac|demo|paper/.test(s)||(/(^|[^a-z])sim([^a-z]|$)/.test(s)&&!/fund/.test(s)))return 'sim';if(/(^|[^a-z])pa([^a-z]|$)|fund|xfa|express|live|perf/.test(s))return 'pa';if(/eval|combine|challenge|\dk?tc|(^|[^a-z])(tc|ev)([^a-z]|$)|step/.test(s))return 'eval';return null}
+const tKey=(d,x)=>[d,String(x.symbol||'').trim().toUpperCase(),String(x.entryTime||'').slice(0,5),n(x.pnl).toFixed(2)].join('|');
 let multi=null,split=null,splitOrig=null;
 const splitOk=o=>o&&o.id&&(o.trades||[]).filter(t=>t.symbol||n(t.qty)).length>1&&(o.trades||[]).every(t=>!(t.symbol||n(t.qty))||(t.pnl!==''&&t.pnl!=null&&isFinite(+t.pnl)));
 const splitLink=o=>splitOk(o)?`<div style="text-align:center;margin:-4px 0 12px"><button class="glink" data-split="${o.id}" style="font-size:13.5px">Trades on different accounts? Split them</button></div>`:'';
@@ -876,8 +877,8 @@ function acctSet(i,m){const a=acctKeys()[i];if(a==null)return;if(m)S.prefs.acctM
 const tSig=L=>L.map(t=>[String(t.symbol||'').toUpperCase(),/short|sell/i.test(t.side||'')?'S':'L',n(t.qty),String(t.entryTime||'').slice(0,5),String(t.exitTime||'').slice(0,5),n(t.pnl).toFixed(2)].join('|')).sort().join(';');
 function paintAcctPick(){const M=multi;if(!M)return;
   const net=g=>+(g.trades.reduce((a,t)=>a+n(t.pnl),0)-g.trades.reduce((a,t)=>a+n(t.qty),0)*S.rate).toFixed(2);
-  $('#pane').innerHTML=`<div class="row"><b style="font-size:20px">Trades from ${M.groups.length} accounts</b><button class="x" data-act="close">✕</button></div>
-  <div class="sub" style="margin:6px 0 14px">${fd(M.date,{weekday:'long',month:'short',day:'numeric'})}. Choose where each account's trades go. Netted remembers this for next time, so you only do it once.</div>
+  $('#pane').innerHTML=`<div class="row"><b style="font-size:20px">${M.groups.length>1?'Trades from '+M.groups.length+' accounts':'Check these trades'}</b><button class="x" data-act="close">✕</button></div>
+  <div class="sub" style="margin:6px 0 14px">${(M.days||[]).length>1?M.days.length+' days of trades':fd(M.date,{weekday:'long',month:'short',day:'numeric'})}. Choose where each account's trades go. Netted remembers this for next time, so you only do it once.</div>
   ${M.clean?'':`<div class="msg err" style="margin:0 0 12px">Some numbers didn't add up (missing values, or fees that don't match your fee per micro). Check them after saving with Edit.</div>`}
   ${M.groups.map((g,i)=>`<div class="card" style="padding:12px 14px"><div class="row"><div style="min-width:0"><b style="word-break:break-all">${esc(g.name||'Account not shown')}</b><div class="sub" style="margin:0">${g.trades.length} trade${g.trades.length==1?'':'s'} · <span class="${cls(net(g))}">${money(net(g),1)}</span> after fees</div></div></div>
     <div class="seg" style="margin-top:10px">${MODES.map(m=>`<button style="flex:1" class="${g.mode==m?modeOn(m):''}" data-acm="${i}:${m}">${modeName(m)}</button>`).join('')}</div></div>`).join('')}
@@ -886,19 +887,19 @@ function paintAcctPick(){const M=multi;if(!M)return;
 function saveMulti(){const M=multi;if(!M)return;multi=null;
   S.prefs=S.prefs||{};S.prefs.acctMap=Object.assign({},S.prefs.acctMap);M.groups.forEach(g=>{if(g.name)S.prefs.acctMap[g.name]=g.mode});
   const made=[];
-  MODES.forEach(m=>{const G=M.groups.filter(g=>g.mode==m);if(!G.length)return;
-    const same=G.length>1&&G.every(g=>tSig(g.trades)===tSig(G[0].trades));
-    (same?[{trades:G[0].trades,k:G.length,names:G.map(g=>g.name)}]:G.map(g=>({trades:g.trades,k:1,names:[g.name]}))).forEach(b=>{
+  (M.days||[M.date]).forEach(d=>MODES.forEach(m=>{const G=M.groups.filter(g=>g.mode==m).map(g=>({...g,trades:g.trades.filter(t=>(t._d||M.date)==d)})).filter(g=>g.trades.length);if(!G.length)return;
+    const same=G.length>1&&G.every(g=>tSig(g.trades)===tSig(G[0].trades)),kOf=g=>g.name?1:defAcc(m);
+    (same?[{trades:G[0].trades,k:G.length,names:G.map(g=>g.name)}]:G.map(g=>({trades:g.trades,k:kOf(g),names:[g.name]}))).forEach(b=>{
       const gross=b.trades.reduce((a,t)=>a+n(t.pnl),0),q=b.trades.reduce((a,t)=>a+n(t.qty),0);
-      draft=newDraft({mode:m,date:M.date,accounts:b.k,basis:'net',net:+(gross-q*S.rate).toFixed(2),trades:b.trades.map(mapT),imgs:M.imgs.slice(),accts:b.names.filter(Boolean),notes:made.length?'':M.notes,tags:made.length?[]:M.tags});
-      made.push(commitDraft(1,1))})});
-  render();cleanImgs();paintMultiDone(made)}
-function paintMultiDone(L,isSplit){
-  const tot=L.reduce((a,e)=>a+n(e.net),0);
-  $('#pane').innerHTML=`<div class="row"><span class="savedchip"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>${isSplit?'Split into '+L.length+' entries':'Saved to '+L.reduce((a,e)=>a+n(e.accounts||1),0)+' accounts'}</span><button class="x" data-act="close">✕</button></div>
-  <div style="margin:14px 0 12px"><div style="font-size:20px;font-weight:650">${fd(L[0].date,{weekday:'long',month:'short',day:'numeric'})}</div><div class="${cls(tot)}" style="font-size:40px;font-weight:650;letter-spacing:-.03em">${money(tot,1)}</div><div class="sub" style="margin:0">${isSplit?'the whole day, after fees':'across all accounts, after fees'}</div></div>
-  <div class="card" style="padding-top:4px;padding-bottom:4px">${L.map(e=>`<div class="row item" data-mopen="${e.id}"><div style="min-width:0"><b>${modeName(e.mode)}</b>${n(e.accounts)>1?` <span class="sub" style="margin:0">× ${n(e.accounts)} accounts (${money(perAcct(e,'net'),1)} each)</span>`:''}<div class="sub" style="margin:0;font-size:12.5px;word-break:break-all">${esc((e.accts||[]).join(', '))}</div></div><b class="${cls(n(e.net))}" style="flex:none">${money(n(e.net),1)}</b></div>`).join('')}</div>
-  <div class="msg" style="margin:0 0 12px">Tap an account type to see its trades, edit it or add a journal note.</div>
+      draft=newDraft({mode:m,date:d,accounts:b.k,basis:'net',net:+(gross-q*S.rate).toFixed(2),trades:b.trades.map(mapT),imgs:M.imgs.slice(),accts:b.names.filter(Boolean),notes:made.length?'':M.notes,tags:made.length?[]:M.tags});
+      made.push(commitDraft(1,1))})}));
+  render();cleanImgs();if(made.length==1&&!M.skipped){summary(made[0],1);return}paintMultiDone(made,0,M.skipped)}
+function paintMultiDone(L,isSplit,skipped){
+  const tot=L.reduce((a,e)=>a+n(e.net),0),D=[...new Set(L.map(e=>e.date))].sort(),many=D.length>1,sd=d=>fd(d,{weekday:'short',month:'short',day:'numeric'});
+  $('#pane').innerHTML=`<div class="row"><span class="savedchip"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>${isSplit?'Split into '+L.length+' entries':many?'Saved '+D.length+' days':'Saved to '+L.reduce((a,e)=>a+n(e.accounts||1),0)+' account'+(L.reduce((a,e)=>a+n(e.accounts||1),0)==1?'':'s')}</span><button class="x" data-act="close">✕</button></div>
+  <div style="margin:14px 0 12px"><div style="font-size:20px;font-weight:650">${many?sd(D[0])+' to '+sd(D[D.length-1]):fd(L[0].date,{weekday:'long',month:'short',day:'numeric'})}</div><div class="${cls(tot)}" style="font-size:40px;font-weight:650;letter-spacing:-.03em">${money(tot,1)}</div><div class="sub" style="margin:0">${isSplit?'the whole day, after fees':many?'total of these days, after fees':'across all accounts, after fees'}</div>${skipped?`<div class="sub" style="margin:4px 0 0">${skipped} trade${skipped==1?' was':'s were'} already in your journal, so ${skipped==1?'it was':'they were'} skipped.</div>`:''}</div>
+  <div class="card" style="padding-top:4px;padding-bottom:4px">${L.map(e=>`<div class="row item" data-mopen="${e.id}"><div style="min-width:0">${many?`<b>${sd(e.date)}</b> <span class="sub" style="margin:0">${modeName(e.mode)}</span>`:`<b>${modeName(e.mode)}</b>`}${n(e.accounts)>1?` <span class="sub" style="margin:0">× ${n(e.accounts)} accounts (${money(perAcct(e,'net'),1)} each)</span>`:''}<div class="sub" style="margin:0;font-size:12.5px;word-break:break-all">${esc((e.accts||[]).join(', '))}</div></div><b class="${cls(n(e.net))}" style="flex:none">${money(n(e.net),1)}</b></div>`).join('')}</div>
+  <div class="msg" style="margin:0 0 12px">Tap ${many?'a day':'an account type'} to see its trades, edit it or add a journal note.</div>
   <div class="stack"><button class="btn blue" data-act="done">Done</button><button class="btn alt" data-mundo="${L.map(e=>e.id).join(',')}"${isSplit?' data-msplit="1"':''}>Undo</button></div>`;stag()}
 async function scan(files){
   const into=scanInto&&!!draft;scanInto=false;
@@ -915,12 +916,15 @@ async function scan(files){
     const inc=!!r.pnlIncludesFees;if(inc)T.forEach(t=>{if(t.pnl!=null&&t.pnl!=='')t.pnl=+(n(t.pnl)+n(t.qty)*S.rate).toFixed(2)});
     const gross=+T.reduce((t,x)=>t+n(x.pnl),0).toFixed(2),q=T.reduce((t,x)=>t+n(x.qty),0),shown=+T.reduce((t,x)=>t+Math.abs(n(x.commissions))+Math.abs(n(x.fees)),0).toFixed(2),mine=+(q*S.rate).toFixed(2);
     if(draft!==me)return;
-    const accts=[...new Set(T.map(t=>acName(t)))];
-    if(accts.length>1&&accts.some(Boolean)&&(!into||!draft.id)){
+    const isD=v=>/^\d{4}-\d\d-\d\d$/.test(v||'');T.forEach(t=>{t._d=isD(t.date)?t.date:(r.date||draft.date||today())});
+    const accts=[...new Set(T.map(t=>acName(t)))],nDays=new Set(T.map(t=>t._d)).size;let skipped=0;
+    if(nDays>1&&(!into||!draft.id)){const have=new Set(S.entries.flatMap(e=>(e.trades||[]).map(x=>tKey(e.date,x))));const keep=T.filter(t=>!have.has(tKey(t._d,t)));skipped=T.length-keep.length;T.splice(0,T.length,...keep);
+      if(!T.length)throw {message:'Every trade in these screenshots is already in your journal, so nothing new was added.'}}
+    if((nDays>1||accts.length>1&&accts.some(Boolean))&&(!into||!draft.id)){
       const imgs=[];for(const f of [...files].slice(0,4)){try{const v=await imgFromFile(f),id=uid();await imgPut(id,v);imgCache.set(id,v.url);imgs.push(id)}catch(x){}}
       if(draft!==me)return;
-      const clean=r.date&&T.every(t=>t.pnl!=null&&t.pnl!==''&&isFinite(+t.pnl)&&n(t.qty)>0)&&(!shown||Math.abs(shown-mine)<.05);
-      multi={date:r.date||draft.date||today(),imgs,notes:draft.notes||'',tags:draft.tags||[],clean,shown,mine,groups:accts.map(a=>{const tr=T.filter(t=>acName(t)===a),m=(S.prefs.acctMap||{})[a];return {name:a,trades:tr,known:!!m,mode:m||acGuess(a)||S.mode||'pa'}})};
+      const clean=T.every(t=>isD(t.date)||r.date)&&T.every(t=>t.pnl!=null&&t.pnl!==''&&isFinite(+t.pnl)&&n(t.qty)>0)&&(!shown||Math.abs(shown-mine)<.05);
+      multi={date:r.date||draft.date||today(),days:[...new Set(T.map(t=>t._d))].sort(),skipped,imgs,notes:draft.notes||'',tags:draft.tags||[],clean,shown,mine,groups:accts.map(a=>{const tr=T.filter(t=>acName(t)===a),m=(S.prefs.acctMap||{})[a];return {name:a,trades:tr,known:!!m||!a,mode:m||(a&&acGuess(a))||S.mode||'pa'}})};
       status='';if(clean&&multi.groups.every(g=>g.known))saveMulti();else paintAcctPick();return
     }
     Object.assign(draft,{date:r.date||draft.date||today(),basis:'net',net:+(gross-mine).toFixed(2),trades:T.map(mapT)});
