@@ -682,6 +682,7 @@ function view(){if(draft&&draft.id){sumEntry=draft.id;jctx='view'}
   <div class="card">${r('Account',modeName(o.mode||'pa'))}${n(o.accounts)>1?r('Accounts traded',n(o.accounts)):''}${r('Gross P&amp;L',money(n(o.gross),1),cls(n(o.gross)))}${r('Fees &amp; commissions',money(n(o.fees)))}${r('Micros traded',n(o.micros)+(n(o.accounts)>1?' ('+(+(n(o.micros)/n(o.accounts)).toFixed(4))+' × '+n(o.accounts)+' accounts)':''))}</div>
   ${n(o.accounts)>1?`<div class="card"><div class="lbl" style="margin-bottom:4px">Per account (one of ${n(o.accounts)})</div>${r('Net P&amp;L',money(perAcct(o,'net'),1),cls(perAcct(o,'net')))}${r('Gross P&amp;L',money(perAcct(o,'gross'),1),cls(perAcct(o,'gross')))}${r('Fees &amp; commissions',money(perAcct(o,'fees')))}${r('Micros traded',perAcct(o,'micros'))}</div>`:''}
   ${tr.length?`<div class="card"><div class="lbl" style="margin-bottom:4px">Trades${n(o.accounts)>1?' (per account)':''}</div>${tr.map(t=>`<div class="row item" style="cursor:default"><div><b>${esc(t.symbol||'Trade')}</b><div class="sub" style="margin:0">${esc(t.side||'Long')}${t.res?' · '+(t.res=='W'?'Win':'Loss'):''}${n(t.qty)?' · '+n(t.qty)+' micro'+(n(t.qty)==1?'':'s'):''}${t.entry?' · '+esc(t.entry)+' → '+esc(t.exit):''}</div></div>${(t.entry||n(t.pnl))?`<b class="${cls(n(t.pnl))}">${money(n(t.pnl),1)}</b>`:''}</div>`).join('')}</div>`:''}
+  ${splitLink(o)}
   ${o.id?`<div id="sumnote">${o.notes||(o.tags||[]).length?jCard(o):sumJournal(o)}</div>`:''}
   ${(o.imgs||[]).length?`<div class="card"><div class="lbl" style="margin-bottom:8px">Screenshots</div><div class="thumbs">${o.imgs.map(id=>`<div class="th" data-viewimg="${id}"><img data-img="${id}" alt=""></div>`).join('')}</div></div>`:''}
   <div class="stack" style="margin-top:8px"><button class="btn blue" data-act="addsame" data-date="${esc(o.date)}">+ Add another entry for this day</button><button class="btn alt" data-act="delete" style="color:var(--dn)">Delete entry</button></div>`;
@@ -827,13 +828,14 @@ function summary(o,fresh){
   $('#pane').innerHTML=`<div class="row"><div class="row" style="gap:8px"><span class="savedchip"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>Saved</span><span class="sub" style="margin:0">${esc(modeName(o.mode||'pa'))}</span>${fresh?'<button class="editbtn" data-act="sumundo" style="border:0;background:none;color:var(--blu);padding:4px 6px">Undo</button>':''}</div><div class="row" style="gap:2px"><button class="editbtn" data-act="sumedit">${pen} Edit</button><button class="x" data-act="close">✕</button></div></div>
   <div style="margin:14px 0 12px"><div style="font-size:20px;font-weight:650">${fd(o.date,{weekday:'long',month:'short',day:'numeric'})}</div><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:2px"><span class="${cls(n(o.net))}" style="font-size:40px;font-weight:650;letter-spacing:-.03em">${money(n(o.net),1)}</span>${fxr()?`<span class="${cls(n(o.net))}" style="font-size:13px;font-weight:500">${cm(n(o.net)*fxr(),1)} ${HC()}</span>`:''}</div><div class="sub" style="margin:0">${bits.join(' · ')}</div>${bits0?`<div class="sub" style="margin:2px 0 0;font-size:12.5px;word-break:break-all">${esc(bits0)}</div>`:''}${N>1?`<div class="sub" style="margin:2px 0 0">${money(n(o.net)/N,1)} per account × ${N} accounts</div>`:''}</div>
   ${tr.length?`<div class="card" style="padding-top:4px;padding-bottom:4px">${tr.map(t=>{const tm=t.entryTime?esc(String(t.entryTime).slice(0,5))+(t.exitTime?' → '+esc(String(t.exitTime).slice(0,5)):''):'',h=held(t),px=t.entry?esc(t.entry)+' → '+esc(t.exit):'',line=[tm,h?'held '+h:'',px].filter(Boolean).join(' · ');return `<div class="row item" style="cursor:default"><div><div><b>${esc(t.symbol||'Trade')}</b> <span class="sub" style="margin:0">${esc(t.side||'Long')}${n(t.qty)?' · '+n(t.qty):''}</span>${t.res?` <span class="wlb ${t.res=='W'?'w':'l'}">${t.res}</span>`:''}</div>${line?`<div class="sub" style="margin:0;font-size:13px">${line}</div>`:''}</div>${(t.entry||n(t.pnl))?`<b class="${cls(n(t.pnl))}" style="flex:none">${money(n(t.pnl),1)}</b>`:''}</div>`}).join('')}</div>`:''}
+  ${splitLink(o)}
   ${(o.imgs||[]).length?`<div class="row" style="justify-content:flex-start;gap:10px;margin:0 0 12px"><div class="thumbs">${o.imgs.map(id=>`<div class="th" style="width:44px;height:44px;border-radius:8px" data-viewimg="${id}"><img data-img="${id}" alt=""></div>`).join('')}</div><span class="sub" style="margin:0;font-size:13px">Screenshot${o.imgs.length>1?'s':''} attached to this day</span></div>`:''}
   <div id="sumnote">${hasJ?jCard(o)+'<button class="btn blue" data-act="done">Done</button>':sumJournal(o)}</div>`;
   setTimeout(loadImgs,0);stag();
 }
 function commitDraft(fresh,quiet){if((draft.accts||[]).length){S.prefs=S.prefs||{};S.prefs.acctMap=Object.assign({},S.prefs.acctMap);draft.accts.forEach(a=>{if(a)S.prefs.acctMap[a]=draft.mode||'pa'})}const kept=draft.trades.filter(t=>t.symbol||n(t.qty)),m1=+kept.reduce((t,x)=>t+n(x.qty),0).toFixed(4),N=Math.max(1,parseInt(draft.accounts)||1),amt=n(draft.net),fe1=+(m1*S.rate).toFixed(2),gb=draft.basis=='gross',n1=gb?amt-fe1:amt,g1=gb?amt:amt+fe1,mc=+(m1*N).toFixed(4),fe=+(fe1*N).toFixed(2),nt=+(n1*N).toFixed(2),gr=+(g1*N).toFixed(2);
   const o={...draft,amt,accounts:N,micros:mc,ntr:kept.length||1,fees:fe,net:nt,gross:gr,basis:draft.basis||'net',trades:kept.map(t=>({...t,res:t.res=='W'||t.res=='L'?t.res:'',symbol:String(t.symbol||'').trim().toUpperCase(),side:String(t.side||'').toLowerCase().startsWith('s')?'Short':'Long',qty:n(t.qty),pnl:n(t.pnl)}))};delete o._c;delete o._n;
-  if(o.id)S.entries=S.entries.map(v=>v.id==o.id?o:v);else{o.id=Date.now().toString(36);S.entries.push(o)}
+  if(o.id)S.entries=S.entries.map(v=>v.id==o.id?o:v);else{o.id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);S.entries.push(o)}
   draft=null;status='';save();if(quiet)return o;render();summary(o,fresh);cleanImgs();return o}
 function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{const k=Math.min(1,1800/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85).split(',')[1])};i.onerror=()=>no({message:'Could not open that image.'});i.src=u})}
 let scanInto=false;
@@ -841,8 +843,30 @@ const resOf=t=>{const v=n(t.pnl)-n(t.qty)*n(S.rate);return v>0.004?'W':v<-0.004?
 const mapT=t=>({symbol:t.symbol||'',side:/short|sell/i.test(t.side||'')?'Short':'Long',res:resOf(t),qty:t.qty??'',pnl:t.pnl??'',entry:t.entry??'',exit:t.exit??'',entryTime:t.entryTime||'',exitTime:t.exitTime||''});
 const acName=t=>String(t.account||'').trim();
 // A first guess at an account's type from its name (Apex "PA-APEX-…", Topstep "XFA"/"PRAC", "EVAL", "Combine"…). Always confirmed by the person the first time.
-function acGuess(a){const s=a.toLowerCase();if(/prac|demo|paper/.test(s)||(/(^|[^a-z])sim([^a-z]|$)/.test(s)&&!/fund/.test(s)))return 'sim';if(/(^|[^a-z])pa([^a-z]|$)|fund|xfa|express|live|perf/.test(s))return 'pa';if(/eval|combine|challenge|(^|[^a-z])(tc|ev)([^a-z]|$)|step/.test(s))return 'eval';return null}
-let multi=null;
+function acGuess(a){const s=a.toLowerCase();if(/prac|demo|paper/.test(s)||(/(^|[^a-z])sim([^a-z]|$)/.test(s)&&!/fund/.test(s)))return 'sim';if(/(^|[^a-z])pa([^a-z]|$)|fund|xfa|express|live|perf/.test(s))return 'pa';if(/eval|combine|challenge|\dk?tc|(^|[^a-z])(tc|ev)([^a-z]|$)|step/.test(s))return 'eval';return null}
+let multi=null,split=null,splitOrig=null;
+const splitOk=o=>o&&o.id&&(o.trades||[]).filter(t=>t.symbol||n(t.qty)).length>1&&(o.trades||[]).every(t=>!(t.symbol||n(t.qty))||(t.pnl!==''&&t.pnl!=null&&isFinite(+t.pnl)));
+const splitLink=o=>splitOk(o)?`<div style="text-align:center;margin:-4px 0 12px"><button class="glink" data-split="${o.id}" style="font-size:13.5px">Trades on different accounts? Split them</button></div>`:'';
+function paintSplit(){const P=split;if(!P)return;const e=S.entries.find(v=>v.id==P.id);if(!e){split=null;return}
+  const T=e.trades.filter(t=>t.symbol||n(t.qty)),net1=t=>n(t.pnl)-n(t.qty)*S.rate;
+  const tot=MODES.map(m=>{const L=T.filter((t,i)=>P.m[i]==m);return L.length?`${modeName(m)} <b class="${cls(L.reduce((a,t)=>a+net1(t),0))}">${money(+L.reduce((a,t)=>a+net1(t),0).toFixed(2),1)}</b>`:''}).filter(Boolean).join(' · ');
+  $('#pane').innerHTML=`<div class="row"><b style="font-size:20px">Split trades</b><button class="x" data-splitx="1">✕</button></div>
+  <div class="sub" style="margin:6px 0 14px">${fd(e.date,{weekday:'long',month:'short',day:'numeric'})}. Choose the account type for each trade. Trades on another type become their own entry for this day.</div>
+  ${T.map((t,i)=>`<div class="card" style="padding:12px 14px"><div class="row"><div style="min-width:0"><b>${esc(t.symbol||'Trade')}</b> <span class="sub" style="margin:0">${esc(t.side||'Long')}${n(t.qty)?' · '+n(t.qty):''}</span><div class="sub" style="margin:0;font-size:13px">${t.entryTime?esc(String(t.entryTime).slice(0,5))+(t.exitTime?' → '+esc(String(t.exitTime).slice(0,5)):''):''}</div></div><b class="${cls(n(t.pnl))}" style="flex:none">${money(n(t.pnl),1)}</b></div>
+   <div class="seg" style="margin-top:10px">${MODES.map(m=>`<button style="flex:1" class="${P.m[i]==m?modeOn(m):''}" data-spm="${i}:${m}">${modeName(m)}</button>`).join('')}</div></div>`).join('')}
+  <div class="msg" style="margin:2px 0 12px;text-align:center">After fees, per account: ${tot}</div>
+  <div class="stack"><button class="btn blue" data-act="spsave">Save</button><button class="btn alt" data-splitx="1">Cancel</button></div>`;stag()}
+function saveSplit(){const P=split;split=null;const e=S.entries.find(v=>v.id==P.id);if(!e)return;
+  const T=e.trades.filter(t=>t.symbol||n(t.qty)),om=e.mode||'pa';
+  if(P.m.every(m=>m==om)){summary(e);return}
+  const per=perAcct(e,'net'),made=[];let moved=0;
+  splitOrig=JSON.parse(JSON.stringify(e));
+  MODES.filter(m=>m!=om&&P.m.includes(m)).forEach(m=>{const L=T.filter((t,i)=>P.m[i]==m),nt=+(L.reduce((a,t)=>a+n(t.pnl),0)-L.reduce((a,t)=>a+n(t.qty),0)*S.rate).toFixed(2);moved+=nt;
+    draft=newDraft({mode:m,date:e.date,accounts:defAcc(m),basis:'net',net:nt,trades:JSON.parse(JSON.stringify(L)),imgs:(e.imgs||[]).slice()});made.push(commitDraft(0,1))});
+  const keep=T.filter((t,i)=>P.m[i]==om);
+  if(keep.length){draft=JSON.parse(JSON.stringify(e));Object.assign(draft,{trades:keep,basis:'net',net:+(per-moved).toFixed(2)});made.unshift(commitDraft(0,1))}
+  else{S.entries=S.entries.filter(v=>v.id!=e.id);const f=made[0];if(f){f.notes=e.notes||'';f.tags=e.tags||[]}save()}
+  render();paintMultiDone(made,1)}
 const acctKeys=()=>Object.keys((S.prefs||{}).acctMap||{}).sort();
 function acctCard(){const K=acctKeys();if(!K.length)return '';const M=S.prefs.acctMap;
   return `<div class="card"><div class="lbl" style="margin-bottom:2px">Scanned accounts</div><div class="msg" style="margin:4px 0 6px">Where each account's trades go when you scan. Changing one here only affects future scans. To move a day you've already saved, open it and tap Edit.</div>
@@ -869,13 +893,13 @@ function saveMulti(){const M=multi;if(!M)return;multi=null;
       draft=newDraft({mode:m,date:M.date,accounts:b.k,basis:'net',net:+(gross-q*S.rate).toFixed(2),trades:b.trades.map(mapT),imgs:M.imgs.slice(),accts:b.names.filter(Boolean),notes:made.length?'':M.notes,tags:made.length?[]:M.tags});
       made.push(commitDraft(1,1))})});
   render();cleanImgs();paintMultiDone(made)}
-function paintMultiDone(L){
+function paintMultiDone(L,isSplit){
   const tot=L.reduce((a,e)=>a+n(e.net),0);
-  $('#pane').innerHTML=`<div class="row"><span class="savedchip"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>Saved to ${L.reduce((a,e)=>a+n(e.accounts||1),0)} accounts</span><button class="x" data-act="close">✕</button></div>
-  <div style="margin:14px 0 12px"><div style="font-size:20px;font-weight:650">${fd(L[0].date,{weekday:'long',month:'short',day:'numeric'})}</div><div class="${cls(tot)}" style="font-size:40px;font-weight:650;letter-spacing:-.03em">${money(tot,1)}</div><div class="sub" style="margin:0">across all accounts, after fees</div></div>
+  $('#pane').innerHTML=`<div class="row"><span class="savedchip"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>${isSplit?'Split into '+L.length+' entries':'Saved to '+L.reduce((a,e)=>a+n(e.accounts||1),0)+' accounts'}</span><button class="x" data-act="close">✕</button></div>
+  <div style="margin:14px 0 12px"><div style="font-size:20px;font-weight:650">${fd(L[0].date,{weekday:'long',month:'short',day:'numeric'})}</div><div class="${cls(tot)}" style="font-size:40px;font-weight:650;letter-spacing:-.03em">${money(tot,1)}</div><div class="sub" style="margin:0">${isSplit?'the whole day, after fees':'across all accounts, after fees'}</div></div>
   <div class="card" style="padding-top:4px;padding-bottom:4px">${L.map(e=>`<div class="row item" data-mopen="${e.id}"><div style="min-width:0"><b>${modeName(e.mode)}</b>${n(e.accounts)>1?` <span class="sub" style="margin:0">× ${n(e.accounts)} accounts (${money(perAcct(e,'net'),1)} each)</span>`:''}<div class="sub" style="margin:0;font-size:12.5px;word-break:break-all">${esc((e.accts||[]).join(', '))}</div></div><b class="${cls(n(e.net))}" style="flex:none">${money(n(e.net),1)}</b></div>`).join('')}</div>
   <div class="msg" style="margin:0 0 12px">Tap an account type to see its trades, edit it or add a journal note.</div>
-  <div class="stack"><button class="btn blue" data-act="done">Done</button><button class="btn alt" data-mundo="${L.map(e=>e.id).join(',')}">Undo</button></div>`;stag()}
+  <div class="stack"><button class="btn blue" data-act="done">Done</button><button class="btn alt" data-mundo="${L.map(e=>e.id).join(',')}"${isSplit?' data-msplit="1"':''}>Undo</button></div>`;stag()}
 async function scan(files){
   const into=scanInto&&!!draft;scanInto=false;
   if(!into){draft=newDraft();openSheet()}
@@ -1492,15 +1516,18 @@ function csv(){
 function xcsv(){const rows=[['Date','Category','Amount','Note']];[...S.expenses].sort((a,b)=>a.date.localeCompare(b.date)).forEach(x=>rows.push([x.date,x.cat,x.amount,x.note||'']));dlf('netted-expenses.csv',rows.map(r=>r.map(q).join(',')).join('\n'),'text/csv')}
 
 document.addEventListener('click',e=>{
-  const g=e.target.closest('[data-amap],[data-arm],[data-acm],[data-mopen],[data-mundo],[data-fbk],[data-rx],[data-tab],[data-act],[data-edit],[data-del],[data-side],[data-tag],[data-cat],[data-day],[data-cal],[data-xedit],[data-wedit],[data-basis],[data-wk],[data-mode],[data-emode],[data-pref],[data-acc],[data-rmimg],[data-viewimg],[data-res],[data-inc],[data-wrev],[data-rrate],[data-dtog],[data-sntag],[data-swdel]');if(!g)return;
+  const g=e.target.closest('[data-split],[data-spm],[data-splitx],[data-amap],[data-arm],[data-acm],[data-mopen],[data-mundo],[data-fbk],[data-rx],[data-tab],[data-act],[data-edit],[data-del],[data-side],[data-tag],[data-cat],[data-day],[data-cal],[data-xedit],[data-wedit],[data-basis],[data-wk],[data-mode],[data-emode],[data-pref],[data-acc],[data-rmimg],[data-viewimg],[data-res],[data-inc],[data-wrev],[data-rrate],[data-dtog],[data-sntag],[data-swdel]');if(!g)return;
   const D=g.dataset;
   if(D.swdel){swDelete(D.swdel);return}
   if(D.rx){swDelete(D.rx);return}
+  if(D.split){const e=S.entries.find(v=>v.id==D.split);if(e){openSheet();split={id:e.id,m:e.trades.filter(t=>t.symbol||n(t.qty)).map(()=>e.mode||'pa')};paintSplit()}return}
+  if(D.spm){const [i,m]=D.spm.split(':');if(split){split.m[+i]=m;paintSplit()}return}
+  if(D.splitx){const e=split&&S.entries.find(v=>v.id==split.id);split=null;if(e)summary(e);else closeSheet();return}
   if(D.amap){const [i,m]=D.amap.split(':');acctSet(+i,m);return}
   if(D.arm){const a=acctKeys()[+D.arm];ask({title:'Forget this account?',body:`Next time you scan ${esc(a||'')}, Netted will ask where its trades go. Days you've already saved stay as they are.`,ok:'Forget it'}).then(y=>{if(y)acctSet(+D.arm,null)});return}
   if(D.acm){const [i,m]=D.acm.split(':');if(multi&&multi.groups[+i]){multi.groups[+i].mode=m;paintAcctPick()}return}
   if(D.mopen){const e=S.entries.find(v=>v.id==D.mopen);if(e)summary(e);return}
-  if(D.mundo){const ids=D.mundo.split(',');S.entries=S.entries.filter(v=>!ids.includes(String(v.id)));save();render();closeSheet();cleanImgs();toast('Scan undone. Nothing was saved.');return}
+  if(D.mundo){const ids=D.mundo.split(',');S.entries=S.entries.filter(v=>!ids.includes(String(v.id)));const sp=D.msplit&&splitOrig;if(sp){S.entries.push(splitOrig);splitOrig=null}save();render();if(sp){summary(S.entries[S.entries.length-1])}else{closeSheet();cleanImgs()}toast(sp?'Split undone. The day is back as it was.':'Scan undone. Nothing was saved.');return}
   if(D.fbk){document.querySelectorAll('[data-fbk]').forEach(b=>b.classList.toggle('on',b===g));return}
   if(Date.now()-swAt<350)return;
   if(swOpen){const was=swOpen;swClose();if(g===was||was.contains(g))return}
@@ -1601,7 +1628,7 @@ document.addEventListener('click',e=>{
   else if(a=='csv')csv();else if(a=='xcsv')xcsv();
   else if(a=='backup')dlf('netted-backup-'+today()+'.json',JSON.stringify(S),'application/json');
   else if(a=='restore')$('#bk').click();
-  else if(a=='delacct'){if(!navigator.onLine){toast('Connect to the internet to delete your account.');return}draft=null;openSheet();paintDel()}else if(a=='delgo')delAccount();else if(a=='fbopen'){draft=null;openSheet();paintFb()}else if(a=='fbsend')sendFb();else if(a=='acsave')saveMulti();else if(a=='login')doAuth();else if(a=='authmode')setAuth(D.m);else if(a=='syncnow')syncNow();else if(a=='signout')signOut()
+  else if(a=='delacct'){if(!navigator.onLine){toast('Connect to the internet to delete your account.');return}draft=null;openSheet();paintDel()}else if(a=='delgo')delAccount();else if(a=='fbopen'){draft=null;openSheet();paintFb()}else if(a=='fbsend')sendFb();else if(a=='acsave')saveMulti();else if(a=='spsave')saveSplit();else if(a=='login')doAuth();else if(a=='authmode')setAuth(D.m);else if(a=='syncnow')syncNow();else if(a=='signout')signOut()
   else if(a=='delete'){if(!draft._c){draft._c=1;g.textContent='Tap again to confirm delete';g.style.color='var(--dn)'}else{S.entries=S.entries.filter(v=>v.id!=draft.id);save();closeSheet();render();cleanImgs()}}
   else if(a=='xdelete'){if(!xd._c){xd._c=1;g.textContent='Tap again to confirm delete';g.style.color='var(--dn)'}else{S.expenses=S.expenses.filter(v=>v.id!=xd.id);save();closeSheet();render()}}
   else if(a=='xsave'){xd.date=$('#x-date').value||today();xd.amount=Math.abs(n($('#x-amt').value));xd.note=$('#x-note').value;delete xd._c;
