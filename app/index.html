@@ -398,7 +398,7 @@ function paintFb(){$('#pane').innerHTML=`<div class="row"><b style="font-size:20
 async function sendFb(){const tx=$('#fb-text').value.trim(),m=$('#fb-msg');if(tx.length<3){m.className='msg err';m.textContent='Write a few words first.';$('#fb-text').focus();return}
   const k=(document.querySelector('[data-fbk].on')||{}).dataset?.fbk||'Bug';m.className='msg';m.textContent='Sending…';
   try{if(!sess)throw new Error('Sign in to send feedback.');
-    const r=await authFetch('/rest/v1/feedback',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({user_id:sess.uid,kind:k,message:tx.slice(0,5000),info:{ua:navigator.userAgent.slice(0,300),w:innerWidth,h:innerHeight,mode:S.mode,cur:HC(),entries:S.entries.length,standalone:!!(navigator.standalone||matchMedia('(display-mode: standalone)').matches)}})});
+    const r=await authFetch('/rest/v1/feedback',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({user_id:sess.uid,kind:k,message:tx.slice(0,5000),info:{ua:navigator.userAgent.slice(0,300),w:innerWidth,h:innerHeight,mode:S.mode,cur:HC(),entries:S.entries.length,lastSignout:lsGet('futuresLedgerSignout',null),standalone:!!(navigator.standalone||matchMedia('(display-mode: standalone)').matches)}})});
     if(!r.ok)throw new Error('Could not send it right now. Try again in a minute.');closeSheet();toast('Thanks! Your feedback was sent.')}
   catch(e){m.className='msg err';m.textContent=isNet(e)?"You're offline. Try again when you're connected.":e.message}}
 document.addEventListener('change',e=>{if(e.target.id!=='p-cur')return;S.prefs=S.prefs||{};S.prefs.cur=e.target.value;S.fx=null;fxTried=false;save();const y=getSc();render();setSc(y);if(!U())refreshFx();toast(U()?'Showing US dollars only.':'Showing amounts in '+HC()+' too.')});
@@ -866,6 +866,7 @@ const SB={url:'https://vvvhjuasszkutwdlcsfu.supabase.co',key:'sb_publishable_sc7
 const K_SESS='futuresLedgerSession',K_SYNC='futuresLedgerSync',K_OWN='futuresLedgerOwner',LISTS={entry:'entries',expense:'expenses',payout:'withdrawals'};
 const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 let sess=lsGet(K_SESS,null),sy=lsGet(K_SYNC,{since:null,h:{}}),syncing=false,syncErr='',syncT=null;
 function stab(o){if(Array.isArray(o))return '['+o.map(stab).join(',')+']';if(o&&typeof o=='object')return '{'+Object.keys(o).filter(k=>o[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+stab(o[k])).join(',')+'}';return JSON.stringify(o)}
 function hsh(s){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0,c;i<s.length;i++){c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(36)}
@@ -879,12 +880,31 @@ function acct(){return `<div class="lbl" style="margin:18px 0 6px">Account and s
 const showAuth=()=>$('#auth').classList.add('on'),hideAuth=()=>$('#auth').classList.remove('on');
 const isNet=e=>e instanceof TypeError||(e&&e.name=='TypeError');
 const friendly=e=>isNet(e)?"Can't reach the server. Check your internet connection.":/invalid login/i.test(e.message)?'Wrong email or password.':e.message;
-function setSess(j){sess={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),uid:(j.user&&j.user.id)||(sess&&sess.uid),email:(j.user&&j.user.email)||(sess&&sess.email)};lsSet(K_SESS,sess)}
+function saveSess(){try{localStorage.setItem(K_SESS,JSON.stringify(sess))}catch(e){try{['futuresLedgerKey','futuresLedgerBackup'].forEach(k=>localStorage.removeItem(k));localStorage.setItem(K_SESS,JSON.stringify(sess))}catch(e2){}}}
+function setSess(j){sess={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),uid:(j.user&&j.user.id)||(sess&&sess.uid),email:(j.user&&j.user.email)||(sess&&sess.email)};saveSess()}
+// Keeps people signed in: one refresh at a time, retried on bad connections, and only signs out
+// when the server clearly says the sign-in is no longer valid.
+let refreshing=null;
+async function doRefresh(){
+  const sent=sess.refresh_token;let r,j={};
+  for(let i=0;i<3;i++){
+    try{r=await fetch(SB.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:sent})});j=await r.json().catch(()=>({}));if(r.status<500)break}
+    catch(e){if(i==2)throw e}
+    await new Promise(z=>setTimeout(z,800*(i+1)));
+  }
+  if(r&&r.ok&&j.access_token){setSess(j);return}
+  const stored=lsGet(K_SESS,null);
+  if(stored&&stored.refresh_token&&stored.refresh_token!==sent){sess=stored;if(sess.expires_at-Date.now()/1000>60)return}
+  if(r&&(r.status==400||r.status==401||r.status==403)){
+    try{localStorage.setItem('futuresLedgerSignout',JSON.stringify({at:new Date().toISOString(),status:r.status,code:j.error_code||j.error||'',msg:String(j.msg||j.error_description||'').slice(0,160)}))}catch(e){}
+    sess=null;lsSet(K_SESS,null);setAuth('in','Your sign-in expired. Please sign in again.');showAuth()
+  }
+  throw new Error('Please sign in again.')
+}
 async function ensureToken(){
-  if(!sess)throw new Error('Signed out');if(sess.expires_at-Date.now()/1000>60)return;
-  const r=await fetch(SB.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:sess.refresh_token})});
-  const j=await r.json();if(!r.ok){if(r.status==400||r.status==401){sess=null;lsSet(K_SESS,null);showAuth()}throw new Error('Please sign in again.')}
-  setSess(j);
+  if(!sess)throw new Error('Signed out');if(sess.expires_at-Date.now()/1000>300)return;
+  if(!refreshing)refreshing=doRefresh().finally(()=>{refreshing=null});
+  return refreshing;
 }
 async function authFetch(path,opt={}){await ensureToken();return fetch(SB.url+path,{...opt,headers:{apikey:SB.key,Authorization:'Bearer '+sess.access_token,'Content-Type':'application/json',...(opt.headers||{})}})}
 function resetLocal(){S={entries:[],expenses:[],recon:{},rate:1.22,withdrawals:[],taxPct:25,fx:null,deductFees:true,mode:'pa',prefs:{},dev:{}};sy={since:null,h:{}};persist();lsSet(K_SYNC,sy);try{localStorage.removeItem('futuresLedgerKey')}catch(e){}imgClear();applyPrefs()}

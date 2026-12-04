@@ -1,6 +1,6 @@
 // Netted service worker: lets the app open with no internet, and picks up new versions automatically.
 // Change the version number below whenever you want to force every device to refresh its saved copy.
-const CACHE = 'netted-app-v5';
+const CACHE = 'netted-app-v6';
 
 const CORE = [
   './',
