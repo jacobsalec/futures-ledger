@@ -15,6 +15,10 @@
 <style>
 :root{--bg:#1f1e1d;--bg2:#181716;--card:#2b2a28;--line:#3b3a37;--tx:#faf9f5;--mut:#9c9a92;--blu:#5a7ea6;--blu2:#8fb4de;--up:#7fc08f;--dn:#e8806c}
 *{box-sizing:border-box}
+.story{max-width:720px;margin:0 auto;padding:26px 26px 24px;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--up);border-radius:18px}
+.story .q{margin:0;font-size:clamp(18px,2.6vw,21px);line-height:1.5;color:var(--tx)}
+.story .who2{margin:12px 0 0;color:var(--mut);font-size:15px}
+.story .more{display:inline-block;margin-top:12px;color:var(--blu2);text-decoration:none;font-weight:600}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
 a{color:var(--blu2)}
@@ -113,7 +117,7 @@ try{history.scrollRestoration='manual';var nv=performance.getEntriesByType('navi
 <div id="splash" aria-hidden="true"><img src="app/netted-arrow.png" alt=""></div>
 <nav><div class="wrap">
   <a href="./" aria-label="Netted home"><img src="netted-logo.png" alt="Netted"></a>
-  <div class="links"><a class="hide" href="#how">How it works</a><a class="hide" href="#pricing">Pricing</a><a href="app/">Sign in</a><a class="btn blue sm" href="app/">Try it free</a></div>
+  <div class="links"><a class="hide" href="#how">How it works</a><a class="hide" href="#pricing">Pricing</a><a class="hide" href="about.html">About</a><a href="app/">Sign in</a><a class="btn blue sm" href="app/">Try it free</a></div>
 </div></nav>
 
 <header class="wrap hero">
@@ -172,6 +176,14 @@ try{history.scrollRestoration='manual';var nv=performance.getEntriesByType('navi
   <div class="plats"><span class="plat">Tradovate</span><span class="plat">TopstepX</span><span class="plat">NinjaTrader</span><span class="plat">Rithmic R|Trader</span><span class="plat">ProjectX</span><span class="plat">Quantower</span><span class="plat">TradingView</span><span class="plat">+ more</span></div>
 </div></section>
 
+<section><div class="wrap">
+  <div class="story">
+    <p class="q">“I started journaling by texting my mentor every trading day, then moved to a spreadsheet with formulas that kept breaking. Netted is the journal I needed, built for myself first.”</p>
+    <p class="who2">Alec Jacobs Fernandez Concha, founder and futures trader</p>
+    <a class="more" href="about.html">Read my story →</a>
+  </div>
+</div></section>
+
 <section id="pricing"><div class="wrap">
   <h2>Less than one eval reset.</h2>
   <p class="sub">Start free. Upgrade when you're trading funded money and want the full picture.</p>
@@ -209,7 +221,7 @@ try{history.scrollRestoration='manual';var nv=performance.getEntriesByType('navi
 </div>
 
 <footer><div class="wrap">
-  <div><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="mailto:support@netted.ca">support@netted.ca</a></div>
+  <div><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="mailto:support@netted.ca">support@netted.ca</a></div>
   <div>© 2026 Netted · Made in Canada</div>
 </div></footer>
 <script>

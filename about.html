@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>About · Netted</title>
+<meta name="description" content="Why a futures trader built Netted: from texting his mentor every day to a journal that logs a session from one screenshot.">
+<link rel="icon" href="favicon-32.png?v=2">
+<meta name="theme-color" content="#1f1e1d">
+<style>
+:root{--bg:#1f1e1d;--card:#2b2a28;--line:#3b3a37;--tx:#faf9f5;--mut:#9c9a92;--blu:#8fb4de}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:720px;margin:0 auto;padding:32px 20px 64px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:36px}
+header img{height:46px;display:block}
+header a{color:var(--mut);text-decoration:none;font-size:14px}
+h1{font-size:clamp(28px,6vw,38px);line-height:1.15;letter-spacing:-.02em;margin:0 0 8px}
+.date{color:var(--mut);font-size:14px;margin:0 0 28px}
+.summary{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:0 0 32px}
+.summary b{display:block;margin-bottom:6px}
+.summary ul{margin:0;padding-left:20px}
+h2{font-size:20px;margin:36px 0 10px;letter-spacing:-.01em}
+p,li{color:#dddbd3}
+ul{padding-left:22px}
+li{margin:4px 0}
+a{color:var(--blu)}
+strong{color:var(--tx)}
+footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);color:var(--mut);font-size:14px;display:flex;gap:16px;flex-wrap:wrap}
+footer a{color:var(--mut)}
+
+.kick{color:var(--mut);font-size:14px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 10px}
+.lede{font-size:19px;color:var(--tx);margin:0 0 8px}
+blockquote{margin:30px 0;padding:20px 22px;background:var(--card);border:1px solid var(--line);border-left:3px solid #7fc08f;border-radius:14px}
+blockquote p{margin:0;font-size:19px;line-height:1.5;color:var(--tx)}
+blockquote cite{display:block;margin-top:10px;color:var(--mut);font-style:normal;font-size:14px}
+.sign{margin-top:28px;color:var(--tx);font-weight:600}
+.sign span{display:block;color:var(--mut);font-weight:400;font-size:14px}
+.cta{margin:40px 0 0;padding:22px;background:var(--card);border:1px solid var(--line);border-radius:16px;text-align:center}
+.cta p{margin:0 0 14px;color:var(--tx)}
+.cta a{display:inline-block;background:#5a7ea6;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><a href="./" aria-label="Netted home"><img src="netted-logo.png" alt="Netted"></a><a href="app/">Open the app →</a></header>
+<p class="kick">About</p>
+<h1>Why I built Netted</h1>
+<p class="lede">The honest version.</p>
+
+<h2>How I started</h2>
+<p>I started trading futures in August 2022. Around then I was lucky enough to meet a mentor who became a close friend, honestly the best one I could have asked for. He gave me the knowledge, the guidance and the push I needed to take my first leap into futures. He's since passed away, but a lot of what he taught me is still with me every time I trade.</p>
+<p>Like most beginners, I tried a bit of everything: natural gas, gold, silver, the Nasdaq, the S&amp;P, the Dow, the Russell. It was a lot. Over time I narrowed it down to NQ and ES, and silver and gold. I was on NinjaTrader 8 and Rithmic Trader Pro, using Apex Trader Funding to get live data, slowly learning how the markets move and working out what my strategy would be.</p>
+<p>Somewhere in there, he told me this:</p>
+<blockquote><p>“You should very heavily consider journaling your trades, every single detail that happened during your trading time. That is crucial.”</p><cite>My mentor</cite></blockquote>
+
+<h2>Texts, then a spreadsheet</h2>
+<p>So I started journaling. Every trading day, for three months straight, I texted him a recap of my session.</p>
+<p>Then I moved to a spreadsheet: my profit or loss for the day (usually a loss, if I'm being honest), my trades, wins and losses, and whatever was on my mind. It was better than texts, but it was messy. P&amp;Ls were wrong, I'd guess how many trades I took, and the formulas kept breaking, so my totals and win rate were off or just showed errors. There was never enough room to properly write down what actually happened, either.</p>
+
+<h2>The mistakes I kept making</h2>
+<p>I know how hard it is to hold yourself accountable. I've chased trends I knew I shouldn't. I've moved my stop to give a trade more room, then got stopped out for way more than I ever wanted to lose. I've moved my take-profit higher on a trade that was already well in profit, and watched it go from +$900 to −$300. I've been too nervous to enter a perfect setup. I've revenge traded. I've acted on emotion instead of reason more times than I'd like to admit.</p>
+<p>Not being profitable sucks. Writing all of it down, every single day, is what helped me actually see those mistakes and start learning from them.</p>
+
+<h2>Where Netted came from</h2>
+<p>I wanted one place to keep all my notes and, more than anything, to actually see my trades. So I built Netted, just for myself. I genuinely needed the organization, and a place to learn from my own mistakes.</p>
+<p>I've journaled every day for two years now. It's kept me disciplined and brutally honest with myself, and it's improved my trading overall. If there's one habit I'd tell any trader to build, it's this one.</p>
+
+<h2>Why I'm sharing it</h2>
+<p>I never planned to make Netted for anyone else, let alone turn it into a public app. But I know I'm not the only one who has moved a stop they shouldn't have, or watched a good trade turn into a bad day. Journaling every day was my first step toward consistency, and if it can help someone else take theirs, that's worth sharing.</p>
+<p class="sign">Alec Jacobs Fernandez Concha<span>Futures trader, and the person who built Netted</span></p>
+
+<!-- Brother's testimonial goes here once he approves his quote:
+<h2>What other traders say</h2>
+<blockquote><p>“QUOTE”</p><cite>NAME · PROP FIRM / PLATFORM</cite></blockquote>
+-->
+
+<div class="cta"><p>If any of this sounds familiar, you're welcome to try it.</p><a href="app/">Try Netted</a></div>
+
+<footer><a href="./">Home</a><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of use</a><a href="mailto:support@netted.ca">support@netted.ca</a><span>© 2026 Netted</span></footer>
+</div>
+</body>
+</html>
