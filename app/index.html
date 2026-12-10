@@ -684,7 +684,7 @@ function view(){if(draft&&draft.id){sumEntry=draft.id;jctx='view'}
   ${tr.length?`<div class="card"><div class="lbl" style="margin-bottom:4px">Trades${n(o.accounts)>1?' (per account)':''}</div>${tr.map(t=>`<div class="row item" style="cursor:default"><div><b>${esc(t.symbol||'Trade')}</b><div class="sub" style="margin:0">${esc(t.side||'Long')}${t.res?' · '+(t.res=='W'?'Win':'Loss'):''}${n(t.qty)?' · '+n(t.qty)+' micro'+(n(t.qty)==1?'':'s'):''}${t.entry?' · '+esc(t.entry)+' → '+esc(t.exit):''}</div></div>${(t.entry||n(t.pnl))?`<b class="${cls(n(t.pnl))}">${money(n(t.pnl),1)}</b>`:''}</div>`).join('')}</div>`:''}
   ${splitLink(o)}
   ${o.id?`<div id="sumnote">${o.notes||(o.tags||[]).length?jCard(o):sumJournal(o)}</div>`:''}
-  ${(o.imgs||[]).length?`<div class="card"><div class="lbl" style="margin-bottom:8px">Screenshots</div><div class="thumbs">${o.imgs.map(id=>`<div class="th" data-viewimg="${id}"><img data-img="${id}" alt=""></div>`).join('')}</div></div>`:''}
+  ${o.id?`<div id="dayimgs" data-k="view">${dayImgs(o,'view')}</div>`:''}
   <div class="stack" style="margin-top:8px"><button class="btn blue" data-act="addsame" data-date="${esc(o.date)}">+ Add another entry for this day</button><button class="btn alt" data-act="delete" style="color:var(--dn)">Delete entry</button></div>`;
   setTimeout(loadImgs,0);stag();
 }
@@ -817,7 +817,12 @@ function calc(){if(!$('#f-net'))return;
 let sumEntry=null;
 const tmin=v=>{const m=String(v||'').match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);return m?(+m[1])*60+(+m[2])+(+(m[3]||0))/60:null};
 function held(t){const a=tmin(t.entryTime),b=tmin(t.exitTime);if(a==null||b==null)return '';let d=b-a;if(d<0)d+=1440;if(d<1)return Math.max(1,Math.round(d*60))+'s';const h=Math.floor(d/60),m=Math.round(d%60);return h?h+'h'+(m?' '+m+'m':''):m+'m'}
-let jctx='sum';
+let jctx='sum',dayImgFor=null;
+const ADDPH=`<button class="glink" data-dayimg="1" style="display:inline-flex;align-items:center;gap:5px;font-size:13.5px;padding:6px 0"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Add photo</button>`;
+function dayImgs(o,k){const L=o.imgs||[];
+  if(k=='view')return `<div class="card"><div class="row" style="margin-bottom:${L.length?8:0}px"><span class="lbl">Screenshots</span>${L.length<8?ADDPH:''}</div>${L.length?`<div class="thumbs">${L.map(id=>`<div class="th" data-viewimg="${id}"><img data-img="${id}" alt=""></div>`).join('')}</div>`:`<div class="sub" style="margin:2px 0 0;font-size:13px">Add a chart screenshot to look back on with your notes.</div>`}</div>`;
+  return `<div class="row" style="justify-content:flex-start;gap:10px;margin:0 0 12px;flex-wrap:wrap">${L.length?`<div class="thumbs">${L.map(id=>`<div class="th" style="width:44px;height:44px;border-radius:8px" data-viewimg="${id}"><img data-img="${id}" alt=""></div>`).join('')}</div>`:''}${L.length<8?ADDPH:''}${L.length&&L.length>=8?'<span class="sub" style="margin:0;font-size:13px">8 screenshots (the most per day)</span>':''}</div>`}
+function growTA(t){if(!t||t.tagName!='TEXTAREA')return;t.style.overflowY='hidden';t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'}
 function jCard(e){return `<div class="card"><div class="row"><span class="lbl">Journal</span><button class="editbtn" data-act="sumnote">Edit note</button></div>${e.notes?`<div class="notes" style="margin-top:6px">${notesHTML(e.notes)}</div>`:''}${(e.tags||[]).length?`<div style="margin-top:8px">${e.tags.map(t=>`<span class="chip on" style="pointer-events:none">${esc(t)}</span>`).join('')}</div>`:''}</div>`}
 function sumJournal(e){return `<div class="card"><b style="font-size:16px">Journal this day</b><textarea id="sn-text" rows="3" placeholder="What happened? Your setup, mistakes, how it felt… Start a line with - for a bullet." style="line-height:1.5;margin-top:10px">${esc(e.notes||'')}</textarea><div style="margin-top:10px">${TAGS.map(t=>`<button class="chip ${(e.tags||[]).includes(t)?'on':''}" data-sntag="${t}">${t}</button>`).join('')}</div><div class="row" style="gap:8px;margin-top:6px"><button class="btn blue" data-act="snsave" style="flex:2">Save to journal</button>${e.notes||(e.tags||[]).length?'<button class="btn alt" data-act="sncancel" style="flex:1">Cancel</button>':jctx=='sum'?'<button class="btn alt" data-act="done" style="flex:1">Later</button>':''}</div></div>`}
 function summary(o,fresh){
@@ -832,7 +837,7 @@ function summary(o,fresh){
   <div style="margin:14px 0 12px"><div style="font-size:20px;font-weight:650">${fd(o.date,{weekday:'long',month:'short',day:'numeric'})}</div><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:2px"><span class="${cls(n(o.net))}" style="font-size:40px;font-weight:650;letter-spacing:-.03em">${money(n(o.net),1)}</span>${fxr()?`<span class="${cls(n(o.net))}" style="font-size:13px;font-weight:500">${cm(n(o.net)*fxr(),1)} ${HC()}</span>`:''}</div><div class="sub" style="margin:0">${bits.join(' · ')}</div>${bits0?`<div class="sub" style="margin:2px 0 0;font-size:12.5px;word-break:break-all">${esc(bits0)}</div>`:''}${N>1?`<div class="sub" style="margin:2px 0 0">${money(n(o.net)/N,1)} per account × ${N} accounts</div>`:''}</div>
   ${tr.length?`<div class="card" style="padding-top:4px;padding-bottom:4px">${tr.map(t=>{const tm=t.entryTime?esc(String(t.entryTime).slice(0,5))+(t.exitTime?' → '+esc(String(t.exitTime).slice(0,5)):''):'',h=held(t),px=t.entry?esc(t.entry)+' → '+esc(t.exit):'',line=[tm,h?'held '+h:'',px].filter(Boolean).join(' · ');return `<div class="row item" style="cursor:default"><div><div><b>${esc(t.symbol||'Trade')}</b> <span class="sub" style="margin:0">${esc(t.side||'Long')}${n(t.qty)?' · '+n(t.qty):''}</span>${t.res?` <span class="wlb ${t.res=='W'?'w':'l'}">${t.res}</span>`:''}</div>${line?`<div class="sub" style="margin:0;font-size:13px">${line}</div>`:''}</div>${(t.entry||n(t.pnl))?`<b class="${cls(n(t.pnl))}" style="flex:none">${money(n(t.pnl),1)}</b>`:''}</div>`}).join('')}</div>`:''}
   ${splitLink(o)}
-  ${(o.imgs||[]).length?`<div class="row" style="justify-content:flex-start;gap:10px;margin:0 0 12px"><div class="thumbs">${o.imgs.map(id=>`<div class="th" style="width:44px;height:44px;border-radius:8px" data-viewimg="${id}"><img data-img="${id}" alt=""></div>`).join('')}</div><span class="sub" style="margin:0;font-size:13px">Screenshot${o.imgs.length>1?'s':''} attached to this day</span></div>`:''}
+  <div id="dayimgs" data-k="sum">${dayImgs(o,'sum')}</div>
   <div id="sumnote">${hasJ?jCard(o)+'<button class="btn blue" data-act="done">Done</button>':sumJournal(o)}</div>`;
   setTimeout(loadImgs,0);stag();
 }
@@ -1224,6 +1229,13 @@ async function loadImgs(){
     if(u)im.src=u;else im.classList.add('missing')}
 }
 async function addImgs(files){
+  if(dayImgFor){const id=dayImgFor;dayImgFor=null;const e=S.entries.find(v=>String(v.id)==String(id));if(!e)return;
+    const room=8-(e.imgs||[]).length;if(room<=0){toast('Up to 8 screenshots per day.');return}
+    toast('Adding…');let k=0;
+    for(const f of [...files].slice(0,room)){try{const v=await imgFromFile(f),iid=uid();await imgPut(iid,v);imgCache.set(iid,v.url);(e.imgs=e.imgs||[]).push(iid);if(draft&&String(draft.id)==String(id)&&draft.imgs!==e.imgs)(draft.imgs=draft.imgs||[]).push(iid);k++}catch(x){}}
+    if(k){save();render()}
+    const box=$('#dayimgs');if(box&&String(sumEntry)==String(id)){box.innerHTML=dayImgs(e,box.dataset.k);loadImgs()}
+    toast(k?k+' screenshot'+(k==1?'':'s')+' added.':'Could not add that image.');return}
   if(!draft)return;pull();const room=8-(draft.imgs||[]).length;
   if(room<=0){toast('Up to 8 screenshots per day.');return}
   toast('Adding…');let k=0;
@@ -1524,7 +1536,7 @@ function csv(){
 function xcsv(){const rows=[['Date','Category','Amount','Note']];[...S.expenses].sort((a,b)=>a.date.localeCompare(b.date)).forEach(x=>rows.push([x.date,x.cat,x.amount,x.note||'']));dlf('netted-expenses.csv',rows.map(r=>r.map(q).join(',')).join('\n'),'text/csv')}
 
 document.addEventListener('click',e=>{
-  const g=e.target.closest('[data-mback],[data-mstep],[data-split],[data-spm],[data-splitx],[data-amap],[data-arm],[data-acm],[data-mopen],[data-mundo],[data-fbk],[data-rx],[data-tab],[data-act],[data-edit],[data-del],[data-side],[data-tag],[data-cat],[data-day],[data-cal],[data-xedit],[data-wedit],[data-basis],[data-wk],[data-mode],[data-emode],[data-pref],[data-acc],[data-rmimg],[data-viewimg],[data-res],[data-inc],[data-wrev],[data-rrate],[data-dtog],[data-sntag],[data-swdel]');if(!g)return;
+  const g=e.target.closest('[data-dayimg],[data-mback],[data-mstep],[data-split],[data-spm],[data-splitx],[data-amap],[data-arm],[data-acm],[data-mopen],[data-mundo],[data-fbk],[data-rx],[data-tab],[data-act],[data-edit],[data-del],[data-side],[data-tag],[data-cat],[data-day],[data-cal],[data-xedit],[data-wedit],[data-basis],[data-wk],[data-mode],[data-emode],[data-pref],[data-acc],[data-rmimg],[data-viewimg],[data-res],[data-inc],[data-wrev],[data-rrate],[data-dtog],[data-sntag],[data-swdel]');if(!g)return;
   const D=g.dataset;
   if(D.swdel){swDelete(D.swdel);return}
   if(D.rx){swDelete(D.rx);return}
@@ -1534,6 +1546,7 @@ document.addEventListener('click',e=>{
   if(D.amap){const [i,m]=D.amap.split(':');acctSet(+i,m);return}
   if(D.arm){const a=acctKeys()[+D.arm];ask({title:'Forget this account?',body:`Next time you scan ${esc(a||'')}, Netted will ask where its trades go. Days you've already saved stay as they are.`,ok:'Forget it'}).then(y=>{if(y)acctSet(+D.arm,null)});return}
   if(D.acm){const [i,m]=D.acm.split(':');if(multi&&multi.groups[+i]){multi.groups[+i].mode=m;paintAcctPick()}return}
+  if(D.dayimg){dayImgFor=sumEntry;$('#imgin').click();return}
   if(D.mback){const L=(mnav?mnav.ids:[]).map(id=>S.entries.find(v=>String(v.id)==id)).filter(Boolean);if(L.length)paintMultiDone(L,mnav.isSplit,mnav.skipped);else closeSheet();return}
   if(D.mstep){if(!mnav)return;const ids=mnav.ids.filter(id=>S.entries.some(v=>String(v.id)==id));mnav.ids=ids;const i=ids.indexOf(String(sumEntry))+ +D.mstep;if(i>=0&&i<ids.length){summary(S.entries.find(v=>String(v.id)==ids[i]));$('#pane').scrollTop=0}return}
   if(D.mopen){const e=S.entries.find(v=>v.id==D.mopen);if(e)summary(e);return}
@@ -1620,7 +1633,7 @@ document.addEventListener('click',e=>{
   else if(a=='rsave'){const r={rate:rvRate||0,well:$('#r-well').value,imp:$('#r-imp').value,focus:$('#r-focus').value,t:Date.now()};S.reviews=S.reviews||{};
     const keep=r.rate||[r.well,r.imp,r.focus].some(x=>x.trim());if(keep)S.reviews[rk(rvk)]=r;else delete S.reviews[rk(rvk)];save();render();if(keep){rvEdit=false;paintRev();stag();$('#pane').scrollTop=0;toast('Weekly review saved.')}else closeSheet()}
   else if(a=='redit'){rvEdit=true;rvRate=((S.reviews||{})[rk(rvk)]||{}).rate||0;paintRev();stag()}
-  else if(a=='sumnote'){const e=S.entries.find(v=>v.id==sumEntry);if(!e)return;$('#sumnote').innerHTML=sumJournal(e);const ta=$('#sn-text');if(ta)ta.focus()}
+  else if(a=='sumnote'){const e=S.entries.find(v=>v.id==sumEntry);if(!e)return;$('#sumnote').innerHTML=sumJournal(e);const ta=$('#sn-text');if(ta){ta.focus();growTA(ta);ta.setSelectionRange(ta.value.length,ta.value.length)}}
   else if(a=='sumundo'){S.entries=S.entries.filter(v=>v.id!=sumEntry);save();render();closeSheet();cleanImgs();toast('Scan undone. Nothing was saved.')}
   else if(a=='sncancel'){const e=S.entries.find(v=>v.id==sumEntry);if(!e)return;if(jctx=='view'){$('#sumnote').innerHTML=jCard(e)}else summary(e)}
   else if(a=='sumedit'){const e=S.entries.find(v=>v.id==sumEntry);if(!e)return;draft=JSON.parse(JSON.stringify(e));status='';paint(1)}
@@ -1661,6 +1674,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{if(e.target.id=='pdf-year')pdfYear=e.target.value;if(e.target.dataset&&e.target.dataset.prefc){const y=getSc();render();setSc(y)}if(e.target.id=='tx-pct')render();if(e.target.id=='w-date')doFx()});
 $('#file').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';if(f.length)scan(f)});
+document.addEventListener('input',e=>growTA(e.target));document.addEventListener('focusin',e=>growTA(e.target));
 $('#imgin').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';if(f.length)addImgs(f)});
 $('#avin').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{S.prefs=S.prefs||{};S.prefs.avatar=await avatarFrom(f);save();render()}catch(x){toast('Could not use that photo.')}});
 $('#csvin').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
