@@ -208,6 +208,8 @@ body{max-width:none;margin:0;padding:32px 48px 56px 264px;min-height:100vh}
 #app.dk .dkr .tile{padding:10px 12px}#app.dk .dkr .tile .lbl{font-size:10.5px;letter-spacing:.06em}
 #app.dk .dk8{grid-template-columns:repeat(8,minmax(0,1fr));gap:10px}#app.dk .dk8 .card,#app.dk .dk8 .tile{margin:0;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:16px}#app.dk .dk8 .tile>div:nth-child(2){font-size:18px!important;font-weight:650}
 .eqw{position:relative}.eqtip{display:none;position:absolute;z-index:2;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 11px;box-shadow:0 6px 18px rgba(0,0,0,.25);white-space:nowrap}
+.dk2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}.dkg2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dkg2 .btn{margin:0}
+.dkbk summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px}.dkbk summary::-webkit-details-marker{display:none}.dkbk summary::after{content:'›';color:var(--mut);font-size:20px;transition:transform .2s}.dkbk[open] summary::after{transform:rotate(90deg)}
 .dks{font-size:18px;font-weight:650;margin-top:4px;white-space:nowrap}
 #app.dk .dkcols>div>.card,#app.dk .dkcols>div>.lbl{margin-top:0}#app.dk .dkl,#app.dk .dkr{display:flex;flex-direction:column;gap:14px}#app.dk .dkl>*,#app.dk .dkr>*{margin:0}
 @media (max-width:1400px){#app.dk .dk8{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -319,10 +321,10 @@ function rollAll(){
 const MODES=['eval','pa','sim'],modeName=m=>({eval:'Eval',sim:'Sim'}[m]||'PA'),modeOn=m=>m=='eval'?'on e':m=='sim'?'on sim':'on p';
 const inMode=e=>(e.mode||'pa')===(S.mode||'pa'),evc=()=>S.mode==='eval'?' ev':S.mode==='sim'?' sm':'';
 function modeSwitch(){const m=S.mode||'pa';return `<div class="seg msw">${MODES.map(k=>`<button data-mode="${k}" class="${m==k?modeOn(k):''}">${modeName(k)}</button>`).join('')}</div>`}
-function renderNav(){const _dk=matchMedia('(min-width:1000px)').matches;const dk=matchMedia('(min-width:1000px)').matches;$('#nav').innerHTML=(dk?[['home','Today & Journal'],['stats','Stats'],['pay','Payouts'],['tax','Tax']]:[['home','Today'],['log','Journal'],['stats','Stats'],['pay','Payouts'],['tax','Tax']]).map(([k,l])=>`<button data-tab="${k}" class="${tab==k?'on':''}">${l}</button>`).join('');if(_dk){const p=S.prefs||{},nm=esc(p.name||(sess&&sess.email)||'Profile');$('#nav').insertAdjacentHTML('afterbegin',`<div class="nmode"><div class="lbl" style="margin:0 2px 6px">Account</div>${modeSwitch()}</div>`);$('#nav').insertAdjacentHTML('beforeend',`<div class="nsp"></div><button class="nprof${tab=='settings'?' on':''}" data-act="settings" aria-label="Profile and settings"><span class="avatar">${avatarHTML()}</span><span class="npt"><b>${nm}</b><small class="syncs">${esc(syncLabel())}</small></span></button>`)}}
+function renderNav(){const _dk=matchMedia('(min-width:1000px)').matches;const dk=matchMedia('(min-width:1000px)').matches;$('#nav').innerHTML=(dk?[['home','Today & Journal'],['stats','Stats'],['pay','Payouts & Tax']]:[['home','Today'],['log','Journal'],['stats','Stats'],['pay','Payouts'],['tax','Tax']]).map(([k,l])=>`<button data-tab="${k}" class="${tab==k?'on':''}">${l}</button>`).join('');if(_dk){const p=S.prefs||{},nm=esc(p.name||(sess&&sess.email)||'Profile');$('#nav').insertAdjacentHTML('afterbegin',`<div class="nmode"><div class="lbl" style="margin:0 2px 6px">Account</div>${modeSwitch()}</div>`);$('#nav').insertAdjacentHTML('beforeend',`<div class="nsp"></div><button class="nprof${tab=='settings'?' on':''}" data-act="settings" aria-label="Profile and settings"><span class="avatar">${avatarHTML()}</span><span class="npt"><b>${nm}</b><small class="syncs">${esc(syncLabel())}</small></span></button>`)}}
 function fadeApp(){const a=$('#app');a.classList.remove('fade');void a.offsetWidth;a.classList.add('fade')}
 function deskLayout(){
-  const app=$('#app');app.dataset.t=tab;app.classList.toggle('dk',(tab=='home'||tab=='stats')&&matchMedia('(min-width:1000px)').matches);if(app.classList.contains('dk'))return;
+  const app=$('#app');app.dataset.t=tab;app.classList.toggle('dk',(tab=='home'||tab=='stats'||tab=='pay')&&matchMedia('(min-width:1000px)').matches);if(app.classList.contains('dk'))return;
   if(!matchMedia('(min-width:1000px)').matches||tab=='settings')return;
   const k=[...app.children];if(k.length<4)return;
   let cut;const ixStack=k.findIndex((c,i)=>i>1&&c.classList.contains('stack'));
@@ -339,7 +341,7 @@ function render(){
   const net=p=>sum(E.filter(e=>e.date.startsWith(p)),'net');
   renderNav();
   let h='';
-  const dk=matchMedia('(min-width:1000px)').matches;if(dk&&tab=='log')tab='home';
+  const dk=matchMedia('(min-width:1000px)').matches;if(dk&&tab=='log'){tab='home';renderNav()}
   if(tab=='home'&&dk){h=deskHome(E)}
   else if(tab=='home'){const tn=sum(E.filter(e=>e.date==t),'net');
     const desk=matchMedia('(min-width:1000px)').matches,BTNS='<div class="stack"><button class="btn blue" data-act="manual">Add Trade</button><button class="btn out" data-act="scan">Read from screenshot</button><button class="glink" data-act="guide" style="margin:-4px 0 0;align-self:center">What should I screenshot?</button><button class="btn alt" data-act="exp">Add expense</button></div>';
@@ -352,6 +354,7 @@ function render(){
   }else if(tab=='log'){h=`${hdr('Journal',1)}<div class="sub">${E.length} logged day${E.length==1?'':'s'}. Tap a date to add or edit.</div>`+calHTML(E)+(()=>{const p=cal.getFullYear()+'-'+pad(cal.getMonth()+1),M=E.filter(e=>e.date.startsWith(p)).sort((a,b)=>b.date.localeCompare(a.date));return `<div class="lbl" style="margin:14px 0 6px">${cal.toLocaleDateString(undefined,{month:'long',year:'numeric'})} logs, newest first</div>`+(M.length?`<div class="card">${dayRows(M)}</div>`:'<div class="empty">No days logged this month.</div>')})();
   }else if(tab=='stats'&&dk){h=deskStats(E)}else if(tab=='stats'){h=`${hdr('Stats',1)}<div class="sub">${modeName(S.mode)} account · all logged days</div>`+statsHTML(E)+reconHTML();
   }else if(tab=='settings')h=settingsHTML();
+  else if((tab=='pay'||tab=='tax')&&dk){tab='pay';renderNav();h=deskPay(EA)}
   else if(tab=='pay')h=payHTML();
   else h=taxHTML(EA,y);
   $('#app').innerHTML=h;deskLayout();if(tab=='tax'||tab=='stats')rcalc();if(tab!=='settings')refreshFx();rollAll();fitDual();setTimeout(fitDual,300);setTimeout(fitDual,900);
@@ -718,6 +721,35 @@ function deskStats(E){const P=stPeriod(E),L=P.L,X=statsX(L),D=dayNets(L);
   return `<div class="dkh"><div class="dkti"><h1>Stats</h1><div class="sub" style="margin:2px 0 0">${modeName(S.mode)} account · ${esc(P.lab)}</div></div>${nav}<div class="row" style="gap:6px">${chips}</div></div>
   ${L.length?`<div class="dktot dk8">${T('Net',money(tot,1),D.length+' day'+(D.length==1?'':'s')+' traded',cls(tot))}${pick('wr')}${pick('pf')}${pick('aw')}${pick('al')}${pick('dd')}${pick('tw')}${T('Fees',money(fees),Math.round(mic)+' micros')}</div>
   <div class="dkcols"><div class="dkl">${eqHTML(L,P.lab)}${habitsHTML(L)}${hourHTML(L)}</div><div class="dkr" style="position:static">${consHTML(L)}${wdayHTML(L)}${symHTML(E,1)}${reconHTML()}</div></div>`:`<div class="empty">No days logged in this period. Try All time, or log a day first.</div>`}`}
+
+let taxYr=null;
+function deskPay(EA){
+  const y=today().slice(0,4),Wy=S.withdrawals.filter(w=>w.date.startsWith(y)),W=[...S.withdrawals].sort((a,b)=>b.date.localeCompare(a.date));
+  const yrs=[...new Set([...EA.map(e=>e.date.slice(0,4)),...S.expenses.map(e=>e.date.slice(0,4)),...S.withdrawals.map(e=>e.date.slice(0,4)),y])].sort().reverse();
+  if(!taxYr||!yrs.includes(taxYr))taxYr=y;
+  const two=(a,u,c,k,b)=>`<div class="row item" style="cursor:default"><span>${b?'<b>'+a+'</b>':a}</span><div style="text-align:right"><b class="${k||''}">${money(u,b)} USD</b><div class="sub" style="margin:0">${c==null||U()?'':money(c,b)+' '+HC()}</div></div></div>`;
+  const yr=taxYr,L=EA.filter(e=>e.date.startsWith(yr)),f=S.deductFees===false?0:sum(L.filter(e=>(e.mode||'pa')=='pa'),'fees'),P=S.withdrawals.filter(e=>e.date.startsWith(yr)),pu=sum(P,'usd'),pc=sum(P,'cad'),ex=sum(S.expenses.filter(e=>e.date.startsWith(yr)),'amount'),fx=pu?pc/pu:n(S.fx),nu=pu-f-ex,tx=Math.max(0,nu)*S.taxPct/100;
+  const tw=(a,u,c,k,b)=>`<div class="row item" style="cursor:default"><span>${b?'<b>'+a+'</b>':a}</span><div style="text-align:right"><b class="${k||''}">${money(u,b)} USD</b><div class="sub" style="margin:0">${fx&&!U()?money(c,b)+' '+HC():''}</div></div></div>`;
+  const X=[...S.expenses].sort((a,b)=>b.date.localeCompare(a.date));
+  if(!pdfYear||(pdfYear!=='all'&&!yrs.includes(pdfYear)))pdfYear=yrs[0]||'all';
+  const sec=(t,body,right)=>`<div class="card"><div class="row" style="margin-bottom:4px"><span class="lbl">${t}</span>${right||''}</div>${body}</div>`;
+  return `<div class="dkh"><div class="dkti"><h1>Payouts &amp; Tax</h1><div class="sub" style="margin:2px 0 0">Money you take out, what to set aside, and your yearly tax summary</div></div>
+    <div class="dka"><button class="btn blue" data-act="wadd">Add payout</button><button class="btn alt" data-act="exp" style="display:inline-block">Add expense</button></div></div>
+  <div class="dkcols dk2"><div class="dkl">
+    ${sec(y+' so far',two('Taken out',sum(Wy,'usd'),sum(Wy,'cad'),'up')+two('Set aside for tax',sum(Wy,'setUsd'),sum(Wy,'setCad'),'org')+two('You keep',sum(Wy,'usd')-sum(Wy,'setUsd'),sum(Wy,'cad')-sum(Wy,'setCad'),'up',1))}
+    ${sec('Payouts',W.length?W.map(w=>`<div class="item row" data-wedit="${w.id}"><div><b>${fd(w.date,{month:'short',day:'numeric',year:'numeric'})}</b><div class="sub" style="margin:0">${U()?'':'rate '+n(w.fx).toFixed(4)}${w.note?(U()?'':' · ')+esc(w.note):''}</div></div><div style="text-align:right"><b class="up">${money(n(w.usd))} USD</b>${U()?'':`<div class="sub" style="margin:0">${money(n(w.cad))} ${HC()}</div>`}</div></div>`).join(''):'<div class="msg">No payouts yet. Click Add payout when your prop firm pays you.</div>',`<span class="sub" style="margin:0;font-size:12.5px">${W.length} total</span>`)}
+    <div class="card"><label style="margin-top:0">Tax set-aside rate (%)</label><input id="tx-pct" inputmode="decimal" value="${S.taxPct}"><div class="msg">Use the rate your accountant gives you. 25% is only a starting placeholder.</div></div>
+  </div><div class="dkr" style="position:static">
+    <div class="card"><div class="row"><b style="font-size:22px">${yr}</b>${yrs.length>1?`<div class="row" style="gap:6px">${yrs.map(v=>`<button class="chip ${v==yr?'on':''}" data-taxyr="${v}" style="margin:0">${v}</button>`).join('')}</div>`:`<span class="lbl">${P.length} payout${P.length==1?'':'s'}</span>`}</div><div class="sub" style="margin:2px 0 6px">Tax summary · taxed when paid out${yrs.length>1?' · '+P.length+' payout'+(P.length==1?'':'s'):''}</div>
+    ${tw('Payouts received',pu,pc,'up')}${tw('PA trading fees',-f,-f*fx)}${tw('Other expenses',-ex,-ex*fx)}${tw('Net taxable income',nu,nu*fx,cls(nu),1)}${tw('Tax to set aside ('+S.taxPct+'%)',tx,tx*fx,'org')}
+    <div class="row" style="border-top:1px solid var(--line);margin-top:6px;padding-top:12px"><span>Subtract PA trading fees from payouts</span><button class="chip ${S.deductFees===false?'':'on'}" data-act="tgfees" style="margin:0">${S.deductFees===false?'Off':'On'}</button></div><div class="msg" style="margin:6px 0 0">Fees and commissions from Eval and Sim trades never count toward taxes or payouts.</div></div>
+    ${sec('Expenses',X.length?X.map(x=>`<div class="item row" data-xedit="${x.id}"><div><b>${esc(x.cat)}</b><div class="sub" style="margin:0">${fd(x.date,{month:'short',day:'numeric',year:'numeric'})}${x.note?' · '+esc(x.note):''}</div></div><b>${money(n(x.amount))}</b></div>`).join(''):'<div class="msg">Platform, data and prop firm fees, education and similar costs. Ask your accountant what is deductible.</div>',`<button class="glink" data-act="exp" style="padding:0;font-size:13.5px">+ Add</button>`)}
+    <div class="card"><div class="row" style="margin-bottom:8px"><span class="lbl">PDF reports</span><select id="pdf-year" style="width:auto;margin:0;padding:6px 10px;height:auto">${yrs.map(v=>`<option value="${v}"${pdfYear==v?' selected':''}>${v}</option>`).join('')}<option value="all"${pdfYear==='all'?' selected':''}>All years</option></select></div>
+      <div class="dkg2"><button class="btn blue" data-act="pdftax">Tax summary PDF</button><button class="btn alt" data-act="pdftrades">Trades PDF</button><button class="btn alt" data-act="pdfexp">Expenses PDF</button><button class="btn alt" data-act="pdfpay">Payouts PDF</button></div><div class="msg" style="margin:8px 0 0">The Trades PDF includes your Eval, PA and Sim days.</div></div>
+    <details class="card dkbk"><summary><span class="lbl">Backup and export</span><span class="sub" style="margin:0;font-size:12.5px">JSON backup, CSV export and import</span></summary>
+      <div class="dkg2" style="margin-top:12px"><button class="btn alt" data-act="backup">Export full backup</button><button class="btn alt" data-act="restore">Restore from backup</button><button class="btn alt" data-act="csv">Trades CSV</button><button class="btn alt" data-act="xcsv">Expenses CSV</button><button class="btn alt" data-act="wcsv">Payouts CSV</button><button class="btn alt" data-act="csvimp">Import from CSV</button></div>
+      <div class="msg" style="margin:8px 0 0">Imports add to what's already there and skip duplicates. Restore from backup replaces everything instead.</div></details>
+  </div></div>`}
 function deskHome(E){
   const t=today(),ym=t.slice(0,7),y=t.slice(0,4),wk=ymd(monOf(new Date())),wkEnd=ymd(new Date(monOf(new Date()).getTime()+6*864e5));
   const sm=f=>sum(E.filter(f),'net'),tn=sm(e=>e.date==t),wn=sm(e=>e.date>=wk&&e.date<=wkEnd),mn=sm(e=>e.date.startsWith(ym)),yn=sm(e=>e.date.startsWith(y));
@@ -1650,7 +1682,7 @@ function csv(){
 function xcsv(){const rows=[['Date','Category','Amount','Note']];[...S.expenses].sort((a,b)=>a.date.localeCompare(b.date)).forEach(x=>rows.push([x.date,x.cat,x.amount,x.note||'']));dlf('netted-expenses.csv',rows.map(r=>r.map(q).join(',')).join('\n'),'text/csv')}
 
 document.addEventListener('click',e=>{
-  const g=e.target.closest('[data-smon],[data-dayimg],[data-mback],[data-mstep],[data-split],[data-spm],[data-splitx],[data-amap],[data-arm],[data-acm],[data-mopen],[data-mundo],[data-fbk],[data-rx],[data-tab],[data-act],[data-edit],[data-del],[data-side],[data-tag],[data-cat],[data-day],[data-cal],[data-xedit],[data-wedit],[data-basis],[data-wk],[data-mode],[data-emode],[data-pref],[data-acc],[data-rmimg],[data-viewimg],[data-res],[data-inc],[data-wrev],[data-rrate],[data-dtog],[data-sntag],[data-swdel]');if(!g)return;
+  const g=e.target.closest('[data-taxyr],[data-smon],[data-dayimg],[data-mback],[data-mstep],[data-split],[data-spm],[data-splitx],[data-amap],[data-arm],[data-acm],[data-mopen],[data-mundo],[data-fbk],[data-rx],[data-tab],[data-act],[data-edit],[data-del],[data-side],[data-tag],[data-cat],[data-day],[data-cal],[data-xedit],[data-wedit],[data-basis],[data-wk],[data-mode],[data-emode],[data-pref],[data-acc],[data-rmimg],[data-viewimg],[data-res],[data-inc],[data-wrev],[data-rrate],[data-dtog],[data-sntag],[data-swdel]');if(!g)return;
   const D=g.dataset;
   if(D.swdel){swDelete(D.swdel);return}
   if(D.rx){swDelete(D.rx);return}
@@ -1690,6 +1722,7 @@ document.addEventListener('click',e=>{
   if(D.acc){const f=$('#f-acc');f.value=Math.max(1,Math.min(99,(parseInt(f.value)||1)+ +D.acc));if(draft)draft.accounts=+f.value;calc();return}
   if(D.emode){const pm=draft.mode,f=$('#f-acc');if(f&&!(draft.accts||[]).length&&(parseInt(f.value)||1)===defAcc(pm)){f.value=defAcc(D.emode);draft.accounts=+f.value}draft.mode=D.emode;calc();[...g.parentNode.children].forEach(b=>b.className=b===g?modeOn(D.emode):'');return}
   if(D.basis){draft.basis=D.basis;[...g.parentNode.children].forEach(b=>b.className=b===g?'on l':'');$('#l-amt').textContent=D.basis=='gross'?'Gross P&L (before commissions)':'Net P&L (as shown on your platform, after commissions)';calc();return}
+  if(D.taxyr){taxYr=D.taxyr;const y=getSc();render();setSc(y);return}
   if(D.smon){if(g.disabled)return;stMon=new Date(stMon.getFullYear(),stMon.getMonth()+ +D.smon,1);render();return}
   if(D.wk){if(g.disabled)return;wkStart.setDate(wkStart.getDate()+7*+D.wk);render();return}
   if(D.res){const [i,v]=D.res.split(':'),t=draft.trades[+i];t.res=t.res===v?'':v;const b=g.parentNode.children;b[0].className=t.res=='W'?'on w':'';b[1].className=t.res=='L'?'on lo':'';return}
