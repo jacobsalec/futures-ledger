@@ -206,7 +206,11 @@ body{max-width:none;margin:0;padding:32px 48px 56px 264px;min-height:100vh}
 .dkcols .card:first-child{margin-top:0}
 #app.dk .cg5 .cd{aspect-ratio:auto;height:clamp(58px,6.2vw,84px);font-size:18px}#app.dk .cg5 .cd small{font-size:12.5px}#app.dk .cg5 .cw{height:clamp(58px,6.2vw,84px)}
 #app.dk .dkr .tile{padding:10px 12px}#app.dk .dkr .tile .lbl{font-size:10.5px;letter-spacing:.06em}
-@media (max-width:1240px){.dka .btn.alt{display:none}.dkv{font-size:25px}.dkcols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#app.dk .dkr .tile>div:nth-child(3){display:none}}
+#app.dk .dk8{grid-template-columns:repeat(8,minmax(0,1fr));gap:10px}#app.dk .dk8 .card,#app.dk .dk8 .tile{margin:0;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:16px}#app.dk .dk8 .tile>div:nth-child(2){font-size:18px!important;font-weight:650}
+.dks{font-size:18px;font-weight:650;margin-top:4px;white-space:nowrap}
+#app.dk .dkcols>div>.card,#app.dk .dkcols>div>.lbl{margin-top:0}#app.dk .dkl,#app.dk .dkr{display:flex;flex-direction:column;gap:14px}#app.dk .dkl>*,#app.dk .dkr>*{margin:0}
+@media (max-width:1400px){#app.dk .dk8{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:1240px){.dka .btn.alt{display:none}.dkv{font-size:25px}.dkcols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#app.dk[data-t=home] .dkr .tile>div:nth-child(3){display:none}#app.dk .dkr .tile .lbl{white-space:normal;letter-spacing:.04em}}
 #app>.dcol.a{grid-column:1}#app>.dcol.b{grid-column:2}#app[data-t=log]>.dcol.a{position:sticky;top:24px}
 #app>.dcol>*:last-child{margin-bottom:0}
 h1{font-size:30px}
@@ -317,7 +321,7 @@ function modeSwitch(){const m=S.mode||'pa';return `<div class="seg msw">${MODES.
 function renderNav(){const _dk=matchMedia('(min-width:1000px)').matches;const dk=matchMedia('(min-width:1000px)').matches;$('#nav').innerHTML=(dk?[['home','Today & Journal'],['stats','Stats'],['pay','Payouts'],['tax','Tax']]:[['home','Today'],['log','Journal'],['stats','Stats'],['pay','Payouts'],['tax','Tax']]).map(([k,l])=>`<button data-tab="${k}" class="${tab==k?'on':''}">${l}</button>`).join('');if(_dk){const p=S.prefs||{},nm=esc(p.name||(sess&&sess.email)||'Profile');$('#nav').insertAdjacentHTML('afterbegin',`<div class="nmode"><div class="lbl" style="margin:0 2px 6px">Account</div>${modeSwitch()}</div>`);$('#nav').insertAdjacentHTML('beforeend',`<div class="nsp"></div><button class="nprof${tab=='settings'?' on':''}" data-act="settings" aria-label="Profile and settings"><span class="avatar">${avatarHTML()}</span><span class="npt"><b>${nm}</b><small class="syncs">${esc(syncLabel())}</small></span></button>`)}}
 function fadeApp(){const a=$('#app');a.classList.remove('fade');void a.offsetWidth;a.classList.add('fade')}
 function deskLayout(){
-  const app=$('#app');app.dataset.t=tab;app.classList.toggle('dk',tab=='home'&&matchMedia('(min-width:1000px)').matches);if(app.classList.contains('dk'))return;
+  const app=$('#app');app.dataset.t=tab;app.classList.toggle('dk',(tab=='home'||tab=='stats')&&matchMedia('(min-width:1000px)').matches);if(app.classList.contains('dk'))return;
   if(!matchMedia('(min-width:1000px)').matches||tab=='settings')return;
   const k=[...app.children];if(k.length<4)return;
   let cut;const ixStack=k.findIndex((c,i)=>i>1&&c.classList.contains('stack'));
@@ -345,7 +349,7 @@ function render(){
     ${desk?'<div style="height:14px"></div>'+BTNS:''}
     ${E.length?`<div class="lbl" style="margin:18px 0 6px">Recent</div><div class="card">${(()=>{const ds=[...new Set(E.map(e=>e.date))].slice(0,4);return dayRows(E.filter(e=>ds.includes(e.date)))})()}</div>`:''}`;
   }else if(tab=='log'){h=`${hdr('Journal',1)}<div class="sub">${E.length} logged day${E.length==1?'':'s'}. Tap a date to add or edit.</div>`+calHTML(E)+(()=>{const p=cal.getFullYear()+'-'+pad(cal.getMonth()+1),M=E.filter(e=>e.date.startsWith(p)).sort((a,b)=>b.date.localeCompare(a.date));return `<div class="lbl" style="margin:14px 0 6px">${cal.toLocaleDateString(undefined,{month:'long',year:'numeric'})} logs, newest first</div>`+(M.length?`<div class="card">${dayRows(M)}</div>`:'<div class="empty">No days logged this month.</div>')})();
-  }else if(tab=='stats'){h=`${hdr('Stats',1)}<div class="sub">${modeName(S.mode)} account · all logged days</div>`+statsHTML(E)+reconHTML();
+  }else if(tab=='stats'&&dk){h=deskStats(E)}else if(tab=='stats'){h=`${hdr('Stats',1)}<div class="sub">${modeName(S.mode)} account · all logged days</div>`+statsHTML(E)+reconHTML();
   }else if(tab=='settings')h=settingsHTML();
   else if(tab=='pay')h=payHTML();
   else h=taxHTML(EA,y);
@@ -609,8 +613,8 @@ function goalInner(E){
   <div style="height:10px;border-radius:5px;background:var(--bg);border:1px solid var(--line);margin:10px 0 8px;overflow:hidden"><div style="width:${pct.toFixed(1)}%;height:100%;border-radius:5px;background:var(--up)"></div></div>
   <div class="row" style="font-size:12px;color:var(--mut)"><span>${done?'Goal hit':Math.round(pct)+'% there'}</span><span>${done?'+'+money(mt-g)+' over':money(rem)+' to go'}</span></div>${tiles?`<div class="grid" style="margin-top:10px;gap:8px">${tiles}</div>`:''}</div>`;
 }
-function symHTML(E){
-  const now=new Date(),pm=now.getFullYear()+'-'+pad(now.getMonth()+1),st=wkStart||monOf(now),a=ymd(st),b=ymd(new Date(st.getFullYear(),st.getMonth(),st.getDate()+6));
+function symHTML(E,noChips){
+  const now=noChips&&stMon?stMon:new Date(),pm=now.getFullYear()+'-'+pad(now.getMonth()+1),st=wkStart||monOf(now),a=ymd(st),b=ymd(new Date(st.getFullYear(),st.getMonth(),st.getDate()+6));
   const L=E.filter(e=>symP=='all'||(symP=='month'?e.date.startsWith(pm):e.date>=a&&e.date<=b)),M={},root=t=>(t.symbol||'').trim().toUpperCase().replace(/[FGHJKMNQUVXZ]\d{1,2}$/,'');
   const get=s=>M[s]||(M[s]={s,p:0,c:0,w:[],l:[],wc:0,lc:0,lg:0,sh:0,lw:0,ll:0,sw:0,sl:0});
   L.forEach(e=>{const k=n(e.accounts)||1,fp=n(e.micros)>0?n(e.fees)/n(e.micros):n(S.rate),T=(e.trades||[]).filter(t=>root(t)),hasP=T.some(t=>n(t.pnl)!==0),sq=T.reduce((x,t)=>x+(n(t.qty)||0),0);
@@ -623,7 +627,7 @@ function symHTML(E){
   if(Math.abs(rest)>=.5)R.push({s:'Other / no symbol',p:rest,c:0,w:[],l:[],wc:0,lc:0,other:1});
   const mx=R.length?Math.max(...R.map(r=>Math.abs(r.p)))||1:1,av=x=>x.length?x.reduce((p,q)=>p+q,0)/x.length:0;
   const chips=[['all','All time'],['month','Month'],['week','Week']].map(([k,l])=>`<button class="chip ${symP==k?'on':''}" data-act="symp" data-p="${k}">${l}</button>`).join(''),wr=(w,l)=>w+l?Math.round(w/(w+l)*100)+'%':'—';
-  return `<div class="card${evc()}"><div class="row" style="margin-bottom:8px"><span class="lbl">Results by symbol</span><span class="sub" style="margin:0;font-size:12px">after commissions</span></div><div>${chips}</div>`+(R.length?R.map(r=>{const wl=r.wc+r.lc;return `<div style="border-top:1px solid var(--line);padding:10px 0 2px;margin-top:2px"><div class="row"><b>${esc(r.s)}</b><b class="${cls(r.p)}">${money(r.p,1)}</b></div><div style="height:6px;border-radius:3px;background:var(--bg);margin:7px 0 6px"><div style="width:${Math.max(3,Math.abs(r.p)/mx*100).toFixed(0)}%;height:6px;border-radius:3px;background:var(${r.p<0?'--dn':'--up'})"></div></div><div style="font-size:12px;color:var(--mut)">${r.other?'Days without trade details, or the gap between your entered day total and trade totals':r.c+' trade'+(r.c==1?'':'s')+(wl?' · '+Math.round(r.wc/wl*100)+'% win ('+r.wc+'W '+r.lc+'L)':'')+(r.w.length?' · avg win '+money(av(r.w)):'')+(r.l.length?' · avg loss '+money(av(r.l)):'')}</div></div>`}).join('')+`<div class="row" style="border-top:1px solid var(--line);margin-top:6px;padding-top:10px"><b>Total net</b><b class="${cls(totNet)}">${money(totNet,1)}</b></div><div class="grid" style="margin-top:10px;gap:8px"><div class="tile"><div class="lbl">Long</div><div class="${cls(tot.lg)}" style="font-size:14px;font-weight:600;margin-top:3px">${money(tot.lg,1)} · ${wr(tot.lw,tot.ll)}</div></div><div class="tile"><div class="lbl">Short</div><div class="${cls(tot.sh)}" style="font-size:14px;font-weight:600;margin-top:3px">${money(tot.sh,1)} · ${wr(tot.sw,tot.sl)}</div></div></div>`:`<div class="msg" style="margin:6px 0 0">No trades with a symbol in this period.</div>`)+`</div>`;
+  return `<div class="card${evc()}"><div class="row" style="margin-bottom:8px"><span class="lbl">Results by symbol</span><span class="sub" style="margin:0;font-size:12px">after commissions</span></div>${noChips?'':`<div>${chips}</div>`}`+(R.length?R.map(r=>{const wl=r.wc+r.lc;return `<div style="border-top:1px solid var(--line);padding:10px 0 2px;margin-top:2px"><div class="row"><b>${esc(r.s)}</b><b class="${cls(r.p)}">${money(r.p,1)}</b></div><div style="height:6px;border-radius:3px;background:var(--bg);margin:7px 0 6px"><div style="width:${Math.max(3,Math.abs(r.p)/mx*100).toFixed(0)}%;height:6px;border-radius:3px;background:var(${r.p<0?'--dn':'--up'})"></div></div><div style="font-size:12px;color:var(--mut)">${r.other?'Days without trade details, or the gap between your entered day total and trade totals':r.c+' trade'+(r.c==1?'':'s')+(wl?' · '+Math.round(r.wc/wl*100)+'% win ('+r.wc+'W '+r.lc+'L)':'')+(r.w.length?' · avg win '+money(av(r.w)):'')+(r.l.length?' · avg loss '+money(av(r.l)):'')}</div></div>`}).join('')+`<div class="row" style="border-top:1px solid var(--line);margin-top:6px;padding-top:10px"><b>Total net</b><b class="${cls(totNet)}">${money(totNet,1)}</b></div><div class="grid" style="margin-top:10px;gap:8px"><div class="tile"><div class="lbl">Long</div><div class="${cls(tot.lg)}" style="font-size:14px;font-weight:600;margin-top:3px">${money(tot.lg,1)} · ${wr(tot.lw,tot.ll)}</div></div><div class="tile"><div class="lbl">Short</div><div class="${cls(tot.sh)}" style="font-size:14px;font-weight:600;margin-top:3px">${money(tot.sh,1)} · ${wr(tot.sw,tot.sl)}</div></div></div>`:`<div class="msg" style="margin:6px 0 0">No trades with a symbol in this period.</div>`)+`</div>`;
 }
 function statsHTML(E){
   if(!E.length)return '<div class="empty">Log a few days to see your stats.</div>';
@@ -645,6 +649,64 @@ function statsX(E){if(!E.length)return null;const G={};E.forEach(e=>{G[e.date]=(
   const D1={};E.forEach(e=>{D1[e.date]=(D1[e.date]||0)+perAcct(e,'net')});let c1=0,pk=0,dd=0;Object.keys(D1).sort().forEach(d=>{c1+=D1[d];pk=Math.max(pk,c1);dd=Math.max(dd,pk-c1)});const ddNow=pk-c1;
   const tc=E.reduce((a,e)=>{const c=wlOf(e);a.w+=c.w;a.l+=c.l;return a},{w:0,l:0}),T=(l,v,c,sub)=>`<div class="tile"><div class="lbl">${l}</div><div class="${c||''}" style="font-size:14px;font-weight:600;margin-top:3px;white-space:nowrap">${v}</div>${sub?`<div style="font-size:10.5px;color:var(--mut);margin-top:2px">${sub}</div>`:''}</div>`;
   return statsTiles(E,{T,W,L,sw,sl,avg,dd,ddNow,tc})}
+
+let stMon=null;
+function stPeriod(E){if(!stMon)stMon=new Date(new Date().getFullYear(),new Date().getMonth(),1);if(!wkStart)wkStart=monOf(new Date());
+  if(symP=='month'){const p=stMon.getFullYear()+'-'+pad(stMon.getMonth()+1);return {L:E.filter(e=>e.date.startsWith(p)),lab:stMon.toLocaleDateString(undefined,{month:'long',year:'numeric'}),nav:'smon',cur:p==today().slice(0,7)}}
+  if(symP=='week'){const a=ymd(wkStart),b=ymd(new Date(wkStart.getFullYear(),wkStart.getMonth(),wkStart.getDate()+6)),o={month:'short',day:'numeric'};return {L:E.filter(e=>e.date>=a&&e.date<=b),lab:wkStart.toLocaleDateString(undefined,o)+' – '+new Date(wkStart.getFullYear(),wkStart.getMonth(),wkStart.getDate()+4).toLocaleDateString(undefined,o),nav:'wk',cur:a==ymd(monOf(new Date()))}}
+  return {L:E,lab:'all logged days'}}
+const tSec=v=>{const m=String(v||'').match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);return m?(+m[1])*3600+(+m[2])*60+(+(m[3]||0)):null};
+const dLab=s=>s<60?Math.round(s)+'s':s<3600?Math.round(s/60)+'m':(Math.floor(s/3600)+'h '+Math.round(s%3600/60)+'m');
+function tNet(e,t){const k=n(e.accounts)||1,fp=n(e.micros)>0?n(e.fees)/n(e.micros):n(S.rate);return n(t.pnl)*k-n(t.qty)*k*fp}
+function dayNets(L){const G={};L.forEach(e=>{G[e.date]=(G[e.date]||0)+n(e.net)});return Object.keys(G).sort().map(d=>({d,v:G[d]}))}
+function niceTicks(lo,hi,k){const raw=((hi-lo)||100)/k,mag=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/mag,st=(f<=1?1:f<=2?2:f<=5?5:10)*mag;const a=Math.floor(lo/st)*st,b=Math.max(Math.ceil(hi/st)*st,a+st);return {a,b,st}}
+const tk=v=>{const a=Math.abs(v);return (v<0?'−':'')+'$'+(a>=1000?(a/1000).toFixed(a%1000?1:0)+'k':Math.round(a))};
+function eqHTML(L,lab){const D=dayNets(L);
+  if(D.length<2)return `<div class="card${evc()}"><div class="lbl">Running P&amp;L</div><div class="msg" style="margin:8px 0 0">Log at least 2 days in this period to see your running P&amp;L.</div></div>`;
+  let c=0;const P=D.map(x=>({d:x.d,c:c+=x.v})),W=640,H=230,L0=52,R=10,T=14,B=26,pw=W-L0-R,ph=H-T-B,{a,b,st}=niceTicks(Math.min(0,...P.map(p=>p.c)),Math.max(0,...P.map(p=>p.c)),4),Y=v=>T+ph-((v-a)/(b-a))*ph,X=i=>L0+i*pw/(P.length-1);
+  let g='';for(let v=a;v<=b+1e-9;v+=st){const y=Y(v).toFixed(1);g+=`<line x1="${L0}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)" ${Math.abs(v)<1e-9?'':'stroke-dasharray="2 4"'}/><text x="${L0-7}" y="${(+y+3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--mut)">${tk(v)}</text>`}
+  const pts=P.map((p,i)=>X(i).toFixed(1)+','+Y(p.c).toFixed(1)).join(' '),last=P[P.length-1],col=last.c>=0?'var(--up)':'var(--dn)';
+  const lb=[0,Math.floor((P.length-1)/2),P.length-1].filter((v,i,A)=>A.indexOf(v)==i).map(i=>`<text x="${X(i).toFixed(1)}" y="${H-6}" text-anchor="${i==0?'start':i==P.length-1?'end':'middle'}" font-size="10" fill="var(--mut)">${fd(P[i].d,{month:'short',day:'numeric'})}</text>`).join('');
+  return `<div class="card${evc()}"><div class="row"><span class="lbl">Running P&amp;L · ${esc(lab)}</span><div style="text-align:right"><b class="${cls(last.c)}">${money(last.c,1)}</b>${cadLine(last.c,1,cls(last.c))}</div></div>
+  <svg viewBox="0 0 ${W} ${H}" width="100%" style="margin-top:6px"><defs><linearGradient id="eqg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${last.c>=0?'var(--up)':'var(--dn)'}" stop-opacity=".35"/><stop offset="1" stop-color="${last.c>=0?'var(--up)':'var(--dn)'}" stop-opacity="0"/></linearGradient></defs>${g}<path d="M${X(0).toFixed(1)},${Y(0).toFixed(1)} L${pts.split(' ').join(' L')} L${X(P.length-1).toFixed(1)},${Y(0).toFixed(1)} Z" fill="url(#eqg)"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${X(P.length-1).toFixed(1)}" cy="${Y(last.c).toFixed(1)}" r="4" fill="${col}"/>${lb}</svg></div>`}
+function barRows(R,emptyMsg){if(!R.length)return `<div class="msg" style="margin:8px 0 0">${emptyMsg}</div>`;const mx=Math.max(...R.map(r=>Math.abs(r.v)))||1;
+  return R.map(r=>`<div style="padding:9px 0 3px;border-top:1px solid var(--line)"><div class="row"><span><b style="font-weight:600">${esc(r.l)}</b> <span class="sub" style="margin:0;font-size:12.5px">${r.s||''}</span></span><b class="${cls(r.v)}">${money(r.v,1)}</b></div><div style="height:6px;border-radius:3px;background:var(--bg);margin:6px 0 4px;overflow:hidden"><div style="width:${Math.max(2,Math.abs(r.v)/mx*100).toFixed(1)}%;height:100%;border-radius:3px;background:var(${r.v>=0?'--up':'--dn'})"></div></div></div>`).join('')}
+function habitsHTML(L){const M={};L.forEach(e=>(e.tags||[]).forEach(t=>{const o=M[t]||(M[t]={l:t,v:0,d:new Set()});o.v+=n(e.net);o.d.add(e.date)}));
+  const R=Object.values(M).map(o=>({l:o.l,v:o.v,s:o.d.size+' day'+(o.d.size==1?'':'s')+' · avg '+money(o.v/o.d.size,1)})).sort((x,y)=>(x.l=='Followed plan'?-1:y.l=='Followed plan'?1:x.v-y.v));
+  const bad=R.filter(r=>r.l!='Followed plan'&&r.v<0).reduce((a,r)=>a+r.v,0);
+  return `<div class="card${evc()}"><div class="row"><span class="lbl">What your habits cost</span>${bad<0?`<span class="sub dn" style="margin:0;font-size:13px;font-weight:600">${money(bad,1)} on mistake days</span>`:''}</div><div class="sub" style="margin:4px 0 6px;font-size:13px">Net P&amp;L on days you tagged in your journal.</div>${barRows(R,'Tag your days in the journal (Followed plan, FOMO, Revenge trade…) to see what each habit costs you.')}</div>`}
+function hourHTML(L){const M={};L.forEach(e=>(e.trades||[]).forEach(t=>{const sc=tSec(t.entryTime);if(sc==null||t.pnl===''||t.pnl==null)return;const h=Math.floor(sc/3600),o=M[h]||(M[h]={h,v:0,c:0,w:0});o.v+=tNet(e,t);o.c++;if(tNet(e,t)>0)o.w++}));
+  const hl=h=>{const d=new Date(2000,0,1,h);return d.toLocaleTimeString(undefined,{hour:'numeric'})};
+  const R=Object.values(M).sort((a,b)=>a.h-b.h).map(o=>({l:hl(o.h)+' – '+hl(o.h+1),v:o.v,s:o.c+' trade'+(o.c==1?'':'s')+' · '+Math.round(o.w/o.c*100)+'% won'}));
+  return `<div class="card${evc()}"><span class="lbl">Time of day</span><div class="sub" style="margin:4px 0 6px;font-size:13px">By the hour you entered, after fees. Uses trades read from screenshots.</div>${barRows(R,'Scan your trades to see which hours make and lose you money.')}</div>`}
+function wdayHTML(L){const D=dayNets(L),M={};D.forEach(x=>{const w=new Date(x.d+'T12:00').getDay();if(w<1||w>5)return;const o=M[w]||(M[w]={w,v:0,c:0});o.v+=x.v;o.c++});
+  const R=Object.values(M).sort((a,b)=>a.w-b.w).map(o=>({l:new Date(2024,0,o.w).toLocaleDateString(undefined,{weekday:'long'}),v:o.v/o.c,s:'avg over '+o.c+' day'+(o.c==1?'':'s')}));
+  return `<div class="card${evc()}"><span class="lbl">Weekdays</span><div class="sub" style="margin:4px 0 6px;font-size:13px">Average P&amp;L per day.</div>${barRows(R,'Log a few days to compare weekdays.')}</div>`}
+function consHTML(L){const D=dayNets(L);if(!D.length)return '';
+  const g=D.filter(x=>x.v>0).length,r=D.filter(x=>x.v<0).length;let cur=0,cs=0,lg=0,lr=0,rg=0,rr=0;
+  D.forEach(x=>{if(x.v>0){rg++;rr=0}else if(x.v<0){rr++;rg=0}else{rg=0;rr=0}lg=Math.max(lg,rg);lr=Math.max(lr,rr)});
+  for(let i=D.length-1;i>=0;i--){const sg=Math.sign(D[i].v);if(!sg)break;if(!cs)cs=sg;if(sg!=cs)break;cur++}
+  const hw=[],hl=[];L.forEach(e=>(e.trades||[]).forEach(t=>{const a=tSec(t.entryTime),b=tSec(t.exitTime);if(a==null||b==null)return;let d=b-a;if(d<0)d+=86400;if(d>43200)return;const v=t.pnl!==''&&t.pnl!=null?tNet(e,t):null;if(v==null)return;(v>0?hw:v<0?hl:[]).push(d)}));
+  const av=x=>x.reduce((a,b)=>a+b,0)/x.length,tot=D.reduce((a,x)=>a+x.v,0),best=Math.max(...D.map(x=>x.v)),share=tot>0&&best>0?best/tot*100:null;
+  const tile=(l,v,sub,c)=>`<div class="tile"><div class="lbl">${l}</div><div class="${c||''}" style="font-size:16px;font-weight:600;margin-top:3px;white-space:nowrap">${v}</div>${sub?`<div style="font-size:11px;color:var(--mut);margin-top:2px">${sub}</div>`:''}</div>`;
+  const hold=hw.length&&hl.length?(av(hl)>av(hw)*1.2?`<div class="msg" style="margin:10px 0 0;font-size:13px">You hold losers <b>${(av(hl)/av(hw)).toFixed(1)}×</b> longer than winners. That's often a sign of moving stops or hoping a trade comes back.</div>`:`<div class="msg" style="margin:10px 0 0;font-size:13px">You cut losers about as fast as you take winners. Keep it up.</div>`):'';
+  return `<div class="card${evc()}"><span class="lbl">Consistency</span><div class="grid g3" style="margin-top:10px">
+  ${tile('Green days',Math.round(g/D.length*100)+'%',g+' green · '+r+' red',g>=r?'up':'dn')}
+  ${tile('Current streak',cur?cur+(cs>0?' green':' red'):'—',cur?'day'+(cur==1?'':'s')+' in a row':'',cs>0?'up':cs<0?'dn':'')}
+  ${tile('Longest streaks',`<span class="up">${lg}</span> / <span class="dn">${lr}</span>`,'green / red days')}
+  ${tile('Hold winners',hw.length?dLab(av(hw)):'—',hw.length?'avg of '+hw.length:'needs scanned times','up')}
+  ${tile('Hold losers',hl.length?dLab(av(hl)):'—',hl.length?'avg of '+hl.length:'needs scanned times','dn')}
+  ${tile('Best day share',share!=null?Math.round(share)+'%':'—',share!=null?'of total profit':'when net is positive')}
+  </div>${hold}${share!=null&&share>=40?`<div class="msg" style="margin:8px 0 0;font-size:13px">One day made ${Math.round(share)}% of your profit. Many prop firms limit how much one day can count toward a payout, so check your firm's consistency rule.</div>`:''}</div>`}
+function deskStats(E){const P=stPeriod(E),L=P.L,X=statsX(L),D=dayNets(L);
+  const chips=[['all','All time'],['month','Month'],['week','Week']].map(([k,l])=>`<button class="chip ${symP==k?'on':''}" data-act="symp" data-p="${k}" style="margin:0">${l}</button>`).join('');
+  const nav=P.nav?`<div class="row" style="gap:4px"><button class="x" data-${P.nav}="-1">‹</button><b style="min-width:150px;text-align:center;font-size:15px">${esc(P.lab)}</b><button class="x" data-${P.nav}="1" ${P.cur?'disabled style="opacity:.25"':''}>›</button></div>`:'';
+  const tot=D.reduce((a,x)=>a+x.v,0),fees=sum(L,'fees'),mic=sum(L,'micros');
+  const T=(l,v,sub,c)=>`<div class="card dkt${evc()}"><div class="lbl">${l}</div><div class="dks ${c||''}">${v}</div><div class="sub" style="margin:2px 0 0;font-size:11.5px">${sub||''}</div></div>`;
+  const pick=k=>X&&X[k]?X[k]:'';
+  return `<div class="dkh"><div class="dkti"><h1>Stats</h1><div class="sub" style="margin:2px 0 0">${modeName(S.mode)} account · ${esc(P.lab)}</div></div>${nav}<div class="row" style="gap:6px">${chips}</div></div>
+  ${L.length?`<div class="dktot dk8">${T('Net',money(tot,1),D.length+' day'+(D.length==1?'':'s')+' traded',cls(tot))}${pick('wr')}${pick('pf')}${pick('aw')}${pick('al')}${pick('dd')}${pick('tw')}${T('Fees',money(fees),Math.round(mic)+' micros')}</div>
+  <div class="dkcols"><div class="dkl">${eqHTML(L,P.lab)}${habitsHTML(L)}${hourHTML(L)}</div><div class="dkr" style="position:static">${consHTML(L)}${wdayHTML(L)}${symHTML(E,1)}${reconHTML()}</div></div>`:`<div class="empty">No days logged in this period. Try All time, or log a day first.</div>`}`}
 function deskHome(E){
   const t=today(),ym=t.slice(0,7),y=t.slice(0,4),wk=ymd(monOf(new Date())),wkEnd=ymd(new Date(monOf(new Date()).getTime()+6*864e5));
   const sm=f=>sum(E.filter(f),'net'),tn=sm(e=>e.date==t),wn=sm(e=>e.date>=wk&&e.date<=wkEnd),mn=sm(e=>e.date.startsWith(ym)),yn=sm(e=>e.date.startsWith(y));
@@ -1577,7 +1639,7 @@ function csv(){
 function xcsv(){const rows=[['Date','Category','Amount','Note']];[...S.expenses].sort((a,b)=>a.date.localeCompare(b.date)).forEach(x=>rows.push([x.date,x.cat,x.amount,x.note||'']));dlf('netted-expenses.csv',rows.map(r=>r.map(q).join(',')).join('\n'),'text/csv')}
 
 document.addEventListener('click',e=>{
-  const g=e.target.closest('[data-dayimg],[data-mback],[data-mstep],[data-split],[data-spm],[data-splitx],[data-amap],[data-arm],[data-acm],[data-mopen],[data-mundo],[data-fbk],[data-rx],[data-tab],[data-act],[data-edit],[data-del],[data-side],[data-tag],[data-cat],[data-day],[data-cal],[data-xedit],[data-wedit],[data-basis],[data-wk],[data-mode],[data-emode],[data-pref],[data-acc],[data-rmimg],[data-viewimg],[data-res],[data-inc],[data-wrev],[data-rrate],[data-dtog],[data-sntag],[data-swdel]');if(!g)return;
+  const g=e.target.closest('[data-smon],[data-dayimg],[data-mback],[data-mstep],[data-split],[data-spm],[data-splitx],[data-amap],[data-arm],[data-acm],[data-mopen],[data-mundo],[data-fbk],[data-rx],[data-tab],[data-act],[data-edit],[data-del],[data-side],[data-tag],[data-cat],[data-day],[data-cal],[data-xedit],[data-wedit],[data-basis],[data-wk],[data-mode],[data-emode],[data-pref],[data-acc],[data-rmimg],[data-viewimg],[data-res],[data-inc],[data-wrev],[data-rrate],[data-dtog],[data-sntag],[data-swdel]');if(!g)return;
   const D=g.dataset;
   if(D.swdel){swDelete(D.swdel);return}
   if(D.rx){swDelete(D.rx);return}
@@ -1617,6 +1679,7 @@ document.addEventListener('click',e=>{
   if(D.acc){const f=$('#f-acc');f.value=Math.max(1,Math.min(99,(parseInt(f.value)||1)+ +D.acc));if(draft)draft.accounts=+f.value;calc();return}
   if(D.emode){const pm=draft.mode,f=$('#f-acc');if(f&&!(draft.accts||[]).length&&(parseInt(f.value)||1)===defAcc(pm)){f.value=defAcc(D.emode);draft.accounts=+f.value}draft.mode=D.emode;calc();[...g.parentNode.children].forEach(b=>b.className=b===g?modeOn(D.emode):'');return}
   if(D.basis){draft.basis=D.basis;[...g.parentNode.children].forEach(b=>b.className=b===g?'on l':'');$('#l-amt').textContent=D.basis=='gross'?'Gross P&L (before commissions)':'Net P&L (as shown on your platform, after commissions)';calc();return}
+  if(D.smon){if(g.disabled)return;stMon=new Date(stMon.getFullYear(),stMon.getMonth()+ +D.smon,1);render();return}
   if(D.wk){if(g.disabled)return;wkStart.setDate(wkStart.getDate()+7*+D.wk);render();return}
   if(D.res){const [i,v]=D.res.split(':'),t=draft.trades[+i];t.res=t.res===v?'':v;const b=g.parentNode.children;b[0].className=t.res=='W'?'on w':'';b[1].className=t.res=='L'?'on lo':'';return}
   if(D.side){const [i,v]=D.side.split(':');draft.trades[+i].side=v;const b=g.parentNode.children;b[0].className=v=='Long'?'on l':'';b[1].className=v=='Short'?'on s':'';return}
