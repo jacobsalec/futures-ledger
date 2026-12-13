@@ -238,6 +238,18 @@ h1{font-size:30px}
 .x:hover{color:var(--tx)}
 .card svg{max-height:360px}
 #app .trr{display:none}
+.pane:has(.dvw){max-width:1240px;width:calc(100vw - 80px);padding:0;overflow:hidden;display:flex}
+.dvw{display:flex;width:100%;max-height:90vh}
+.dvl{flex:0 0 270px;border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:10px;overflow-y:auto}
+.dvlist{display:flex;flex-direction:column;gap:4px}
+.dvd{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:none;border:1px solid transparent;border-radius:12px;padding:10px 11px;color:var(--tx);font:inherit;cursor:pointer}.dvd:hover{background:var(--card)}.dvd.on{background:var(--card);border-color:var(--blu)}.dvd b{font-size:14.5px}
+.dvm{flex:1;min-width:0;padding:22px 28px 26px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}.dvm>.card,.dvm .card{margin:0}
+.dvsum{display:flex;gap:20px;align-items:center;flex-wrap:wrap}.dvsum>div:first-child{flex:1 1 200px}.dvt{flex:2 1 400px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.dvt .tile{margin:0}
+.dvtab{width:100%;min-width:760px;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.dvtab th{text-align:left;color:var(--mut);font-weight:500;padding:9px 8px;border-bottom:1px solid var(--line);font-size:13px}.dvtab td{padding:12px 8px;border-bottom:1px solid var(--line)}.dvtab .r{text-align:right}.dvtab .mut{color:var(--mut)}.dvtab tr.tot td{font-weight:600;border-bottom:0}
+.dvside{border-radius:8px;padding:3px 9px;font-size:12px;font-weight:600;background:var(--blu);color:#fff}.dvside.sh{background:#77746d}
+.dvtab td:nth-child(5){white-space:nowrap}
+@media (max-width:1240px){.dvl{flex-basis:220px}.dvtab{min-width:0}.dvtab .ex{display:none}.dvm{padding:20px 20px 24px}}
+.dv2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;align-items:start}.dv2 .card{margin:0}
 .nav .nmode{margin:0 4px 18px}.nav .nmode .seg{display:flex;width:100%}.nav .nmode .seg button{flex:1;text-align:center;padding:8px 0;font-size:13.5px;border-radius:0;max-width:none}.nav .nmode .seg button:hover{background:none;color:var(--tx)}
 .nav .nsp{flex:1}
 .nav .nprof{display:flex;align-items:center;gap:10px;padding:10px 10px;border-top:0;margin-top:8px}
@@ -839,10 +851,41 @@ const wlOf=o=>{const T=(o.trades||[]).filter(t=>t.symbol||n(t.qty)||t.res),w=T.f
 const wlLine=o=>{const c=wlOf(o);if(!c.t)return '';return (c.w+c.l?'Winners: '+c.w+' · Losses: '+c.l+' · ':'')+c.t+' trade'+(c.t==1?'':'s')+' total'+(c.w+c.l&&c.u?' ('+c.u+' not marked)':'')};
 const wlTxt=e=>{const c=wlOf(e);return (c.w||c.l)?' · '+c.w+'W '+c.l+'L':''};
 const perAcct=(o,k)=>{const N=Math.max(1,parseInt(o.accounts)||1);return +(n(o[k])/N).toFixed(4)};
+
+let dvWs=null;
+function openDay(d){const X=S.entries.filter(v=>v.date==d&&inMode(v));status='';if(X.length>1){draft=null;openSheet();dayList(d)}else if(X.length){draft=JSON.parse(JSON.stringify(X[0]));openSheet();view()}else{draft=newDraft({date:d});openSheet();paint(1)}}
+function deskView(o){
+  const pen='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>';
+  const ws=dvWs||monOf(new Date(o.date+'T12:00')),o2={month:'short',day:'numeric'},days=[0,1,2,3,4].map(i=>new Date(ws.getFullYear(),ws.getMonth(),ws.getDate()+i));
+  const dn=d=>{const L=S.entries.filter(e=>e.date==ymd(d)&&inMode(e));return L.length?{v:sum(L,'net'),m:sum(L,'micros'),c:L.reduce((a,e)=>{const w=wlOf(e);a.w+=w.w;a.l+=w.l;return a},{w:0,l:0})}:null};
+  let wk=0;const list=days.map(d=>{const x=dn(d),k=ymd(d),on=k==o.date;if(x)wk+=x.v;return `<button class="dvd${on?' on':''}" data-dvday="${k}"><div style="text-align:left;min-width:0"><b>${d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</b><div class="sub" style="margin:0;font-size:12.5px">${x?(+x.m.toFixed(2))+' micros'+(x.c.w+x.c.l?' · '+x.c.w+'W '+x.c.l+'L':''):HOLI(k)?'Market holiday':'No trades'}</div></div>${x?`<b class="${cls(x.v)}" style="flex:none">${money(x.v,1)}</b>`:''}</button>`}).join('');
+  const multi=o.id&&(HOLI(o.date)||S.entries.filter(v=>v.date==o.date&&inMode(v)).length>1);
+  const k=n(o.accounts)||1,fp=n(o.micros)>0?n(o.fees)/n(o.micros):n(S.rate),tr=(o.trades||[]).filter(t=>t.symbol||n(t.qty));
+  let tsec=0;tr.forEach(t=>{const a=tSec(t.entryTime),b=tSec(t.exitTime);if(a!=null&&b!=null){let d=b-a;if(d<0)d+=86400;if(d<43200)tsec+=d}});
+  const scr=tr.some(t=>t.entryTime),T=(l,v,c)=>`<div class="tile"><div class="lbl">${l}</div><div class="${c||''}" style="font-size:17px;font-weight:600;margin-top:3px;white-space:nowrap">${v}</div></div>`;
+  let gp=0,gf=0,gq=0;const rows=tr.map(t=>{const has=t.pnl!==''&&t.pnl!=null,p=n(t.pnl),f=n(t.qty)*fp,nt=p-f,a=tSec(t.entryTime),b=tSec(t.exitTime);if(has){gp+=p;gf+=f}gq+=n(t.qty);let dur='';if(a!=null&&b!=null){let d=b-a;if(d<0)d+=86400;dur=dLab(d)}
+    const res=t.res||(has?(nt>0?'W':nt<0?'L':''):'');
+    return `<tr><td><b>${esc(String(t.symbol||'Trade').toUpperCase())}</b></td><td><span class="dvside ${/^s/i.test(t.side||'')?'sh':''}">${esc(t.side||'Long')}</span></td><td class="r">${n(t.qty)||''}</td><td class="ex">${t.entry!==''&&t.entry!=null?esc(t.entry)+' → '+esc(t.exit):'—'}</td><td>${t.entryTime?esc(String(t.entryTime).slice(0,8))+(t.exitTime?' → '+esc(String(t.exitTime).slice(0,8)):''):'—'}${dur?`<div class="sub" style="margin:0;font-size:12px">${dur}</div>`:''}</td><td class="r ${has?cls(p):''}">${has?money(p,1):'—'}</td><td class="r mut">${n(t.qty)?money(f):'—'}</td><td class="r ${has?cls(nt):''}" style="font-weight:600">${has?money(nt,1):'—'}</td><td>${res?`<span class="wlb ${res=='W'?'w':'l'}">${res=='W'?'Win':'Loss'}</span>`:''}</td></tr>`}).join('');
+  return `<div class="dvw"><aside class="dvl">
+    <div class="row"><button class="x" data-dvwk="-1" aria-label="Previous week">‹</button><b style="font-size:14.5px">${days[0].toLocaleDateString(undefined,o2)} – ${days[4].toLocaleDateString(undefined,o2)}</b><button class="x" data-dvwk="1" aria-label="Next week">›</button></div>
+    <div class="dvlist">${list}</div>
+    <div class="row" style="border-top:1px solid var(--line);padding:10px 4px 0;font-size:14px"><span class="sub" style="margin:0">Week net</span><b class="${cls(wk)}">${money(wk,1)}</b></div></aside>
+  <div class="dvm">
+    ${multi?`<div style="margin:0 0 8px"><button class="editbtn" data-act="backlist" data-date="${esc(o.date)}">‹ All entries this day</button></div>`:''}
+    <div class="row" style="align-items:flex-start;gap:10px"><div style="min-width:0"><div style="font-size:24px;font-weight:650;letter-spacing:-.02em">${fd(o.date,{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</div><div class="sub" style="margin:2px 0 0">${modeName(o.mode||'pa')} account · ${k} account${k==1?'':'s'} · ${scr?'logged from screenshot':'entered by hand'}</div></div>
+      <div class="row" style="gap:8px;flex:none"><button class="editbtn" data-act="editday">${pen} Edit</button><button class="btn blue" data-act="addsame" data-date="${esc(o.date)}" style="width:auto;padding:10px 16px;font-size:14px">+ Add another entry</button><button class="x" data-act="close">✕</button></div></div>
+    <div class="card dvsum"><div><div class="lbl">Net P&amp;L</div><div class="${cls(n(o.net))}" style="font-size:40px;font-weight:650;letter-spacing:-.03em;line-height:1.1">${money(n(o.net),1)}</div>${cadLine(n(o.net),1,cls(n(o.net)))}${k>1?`<div class="${cls(perAcct(o,'net'))}" style="font-size:14px;font-weight:600;margin-top:2px">${money(perAcct(o,'net'),1)} per account <span style="color:var(--mut);font-weight:400">× ${k}</span></div>`:''}${wlLine(o)?`<div class="sub" style="margin:6px 0 0">${wlLine(o)}</div>`:''}</div>
+      <div class="dvt">${T('Gross P&amp;L',money(n(o.gross),1),cls(n(o.gross)))}${T('Fees',money(n(o.fees)))}${T('Micros',+n(o.micros).toFixed(2))}${T('Time in trades',tsec?dLab(tsec):'—')}</div></div>
+    ${tr.length?`<div class="card"><div class="row" style="margin-bottom:6px"><span class="lbl">Trades${k>1?' (per account)':''}</span><span class="sub" style="margin:0;font-size:12px">P&amp;L before fees, net after</span></div><div style="overflow-x:auto"><table class="dvtab"><thead><tr><th>Instrument</th><th>Side</th><th class="r">Micros</th><th class="ex">Entry → exit</th><th>Time</th><th class="r">P&amp;L</th><th class="r">Fees</th><th class="r">Net</th><th>Result</th></tr></thead><tbody>${rows}<tr class="tot"><td colspan="2">Day total${k>1?' (per account)':''}</td><td class="r">${+gq.toFixed(2)}</td><td class="ex"></td><td></td><td class="r ${cls(gp)}">${money(gp,1)}</td><td class="r mut">${money(gf)}</td><td class="r ${cls(gp-gf)}">${money(gp-gf,1)}</td><td></td></tr></tbody></table></div></div>`:''}
+    ${splitLink(o)}
+    <div class="dv2">${o.id?`<div id="sumnote">${o.notes||(o.tags||[]).length?jCard(o):sumJournal(o)}</div>`:''}${o.id?`<div id="dayimgs" data-k="view">${dayImgs(o,'view')}</div>`:''}</div>
+    <div style="display:flex;justify-content:flex-end;margin-top:4px"><button class="btn alt" data-act="delete" style="color:var(--dn);width:auto;padding:11px 18px">Delete entry</button></div>
+  </div></div>`}
 function view(){if(draft&&draft.id){sumEntry=draft.id;jctx='view'}
   const o=draft;if(!o)return;
   const r=(a,v,c)=>`<div class="row item" style="cursor:default"><span>${a}</span><b class="${c||''}">${v}</b></div>`;
   const tr=(o.trades||[]).filter(t=>t.symbol||n(t.qty)),pen='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>';
+  if(matchMedia('(min-width:1000px)').matches){$('#pane').innerHTML=deskView(o);setTimeout(loadImgs,0);stag();return}
   const multi=o.id&&(HOLI(o.date)||S.entries.filter(v=>v.date==o.date&&inMode(v)).length>1);
   $('#pane').innerHTML=`${multi?`<div style="margin:0 0 8px"><button class="editbtn" data-act="backlist" data-date="${esc(o.date)}">‹ All entries</button></div>`:''}<div class="row"><b style="font-size:19px">${fd(o.date,{weekday:'short',month:'short',day:'numeric',year:'numeric'})}</b><div class="row" style="gap:2px"><button class="editbtn" data-act="editday">${pen} Edit</button><button class="x" data-act="close">✕</button></div></div>
   <div style="text-align:center;padding:14px 0 8px"><div class="lbl">Net P&amp;L</div><div class="big ${cls(n(o.net))}">${money(n(o.net),1)}</div>${cadLine(n(o.net),1,cls(n(o.net)))}${n(o.accounts)>1?`<div class="${cls(perAcct(o,'net'))}" style="font-size:15px;font-weight:600;margin-top:2px">${money(perAcct(o,'net'),1)} per account <span style="color:var(--mut);font-weight:400">× ${n(o.accounts)} accounts</span></div>`:''}${wlLine(o)?`<div class="sub" style="margin:8px 0 0">${wlLine(o)}</div>`:''}</div>
@@ -1703,7 +1746,7 @@ function csv(){
 function xcsv(){const rows=[['Date','Category','Amount','Note']];[...S.expenses].sort((a,b)=>a.date.localeCompare(b.date)).forEach(x=>rows.push([x.date,x.cat,x.amount,x.note||'']));dlf('netted-expenses.csv',rows.map(r=>r.map(q).join(',')).join('\n'),'text/csv')}
 
 document.addEventListener('click',e=>{
-  const g=e.target.closest('[data-taxyr],[data-smon],[data-dayimg],[data-mback],[data-mstep],[data-split],[data-spm],[data-splitx],[data-amap],[data-arm],[data-acm],[data-mopen],[data-mundo],[data-fbk],[data-rx],[data-tab],[data-act],[data-edit],[data-del],[data-side],[data-tag],[data-cat],[data-day],[data-cal],[data-xedit],[data-wedit],[data-basis],[data-wk],[data-mode],[data-emode],[data-pref],[data-acc],[data-rmimg],[data-viewimg],[data-res],[data-inc],[data-wrev],[data-rrate],[data-dtog],[data-sntag],[data-swdel]');if(!g)return;
+  const g=e.target.closest('[data-dvday],[data-dvwk],[data-taxyr],[data-smon],[data-dayimg],[data-mback],[data-mstep],[data-split],[data-spm],[data-splitx],[data-amap],[data-arm],[data-acm],[data-mopen],[data-mundo],[data-fbk],[data-rx],[data-tab],[data-act],[data-edit],[data-del],[data-side],[data-tag],[data-cat],[data-day],[data-cal],[data-xedit],[data-wedit],[data-basis],[data-wk],[data-mode],[data-emode],[data-pref],[data-acc],[data-rmimg],[data-viewimg],[data-res],[data-inc],[data-wrev],[data-rrate],[data-dtog],[data-sntag],[data-swdel]');if(!g)return;
   const D=g.dataset;
   if(D.swdel){swDelete(D.swdel);return}
   if(D.rx){swDelete(D.rx);return}
@@ -1729,7 +1772,7 @@ document.addEventListener('click',e=>{
   if(D.inc){if(incSel.has(D.inc))incSel.delete(D.inc);else incSel.add(D.inc);paintInc();return}
   if(D.cal){cal=new Date(cal.getFullYear(),cal.getMonth()+ +D.cal,1);render();fadeApp();return}
   if(D.day&&HOLI(D.day)){draft=null;status='';openSheet();holidayView(D.day);return}
-  if(D.day){const X=S.entries.filter(v=>v.date==D.day&&inMode(v));status='';if(X.length>1){draft=null;openSheet();dayList(D.day)}else if(X.length){draft=JSON.parse(JSON.stringify(X[0]));openSheet();view()}else{draft=newDraft({date:D.day});openSheet();paint(1)}return}
+  if(D.day){dvWs=null;const X=S.entries.filter(v=>v.date==D.day&&inMode(v));status='';if(X.length>1){draft=null;openSheet();dayList(D.day)}else if(X.length){draft=JSON.parse(JSON.stringify(X[0]));openSheet();view()}else{draft=newDraft({date:D.day});openSheet();paint(1)}return}
   if(D.edit){draft=JSON.parse(JSON.stringify(S.entries.find(v=>v.id==D.edit)));status='';openSheet();view();return}
   if(D.wedit){wd=JSON.parse(JSON.stringify(S.withdrawals.find(v=>v.id==D.wedit)));openSheet();paintW();stag();return}
   if(D.xedit){xd=JSON.parse(JSON.stringify(S.expenses.find(v=>v.id==D.xedit)));openSheet();paintX();stag();return}
@@ -1743,6 +1786,8 @@ document.addEventListener('click',e=>{
   if(D.acc){const f=$('#f-acc');f.value=Math.max(1,Math.min(99,(parseInt(f.value)||1)+ +D.acc));if(draft)draft.accounts=+f.value;calc();return}
   if(D.emode){const pm=draft.mode,f=$('#f-acc');if(f&&!(draft.accts||[]).length&&(parseInt(f.value)||1)===defAcc(pm)){f.value=defAcc(D.emode);draft.accounts=+f.value}draft.mode=D.emode;calc();[...g.parentNode.children].forEach(b=>b.className=b===g?modeOn(D.emode):'');return}
   if(D.basis){draft.basis=D.basis;[...g.parentNode.children].forEach(b=>b.className=b===g?'on l':'');$('#l-amt').textContent=D.basis=='gross'?'Gross P&L (before commissions)':'Net P&L (as shown on your platform, after commissions)';calc();return}
+  if(D.dvday){dvWs=monOf(new Date(D.dvday+'T12:00'));openDay(D.dvday);return}
+  if(D.dvwk){const o=draft;if(!o)return;dvWs=new Date((dvWs||monOf(new Date(o.date+'T12:00'))).getTime()+(+D.dvwk)*7*864e5);view();return}
   if(D.taxyr){taxYr=D.taxyr;const y=getSc();render();setSc(y);return}
   if(D.smon){if(g.disabled)return;stMon=new Date(stMon.getFullYear(),stMon.getMonth()+ +D.smon,1);render();return}
   if(D.wk){if(g.disabled)return;wkStart.setDate(wkStart.getDate()+7*+D.wk);render();return}
