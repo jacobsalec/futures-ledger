@@ -197,6 +197,16 @@ body{max-width:none;margin:0;padding:32px 48px 56px 264px;min-height:100vh}
 #app[data-t=stats] .dcol.a .card svg{max-height:none}#app[data-t=stats] .dcol.a .card{padding:20px 24px}#app[data-t=stats] .dcol.a .tile{padding:12px 14px}#app[data-t=stats] .dcol.a .tile>div:nth-child(2){font-size:17px!important}#app[data-t=stats] .g3 .lbl{font-size:11.5px}
 #app[data-t=settings],#app[data-t=settings]>*{max-width:640px}
 #app>*{grid-column:1/-1}
+#app.dk{display:block;max-width:1320px}
+.dkh{display:flex;align-items:center;gap:12px;margin-bottom:18px}.dkh .dkti{flex:1;min-width:0}.dkh h1{margin:0;font-size:30px;letter-spacing:-.02em}
+.dka{display:flex;gap:8px}.dka .btn{width:auto;margin:0;height:44px;padding:0 18px;font-size:14.5px;white-space:nowrap}.dkh .trr{margin-left:4px}
+.dktot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}.dktot .card{margin:0;padding:16px 18px}
+.dkv{font-size:30px;font-weight:650;letter-spacing:-.03em;margin-top:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dkcols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}.dkr{position:sticky;top:24px}
+.dkcols .card:first-child{margin-top:0}
+#app.dk .cg5 .cd{aspect-ratio:auto;height:clamp(58px,6.2vw,84px);font-size:18px}#app.dk .cg5 .cd small{font-size:12.5px}#app.dk .cg5 .cw{height:clamp(58px,6.2vw,84px)}
+#app.dk .dkr .tile{padding:10px 12px}#app.dk .dkr .tile .lbl{font-size:10.5px;letter-spacing:.06em}
+@media (max-width:1240px){.dka .btn.alt{display:none}.dkv{font-size:25px}.dkcols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#app.dk .dkr .tile>div:nth-child(3){display:none}}
 #app>.dcol.a{grid-column:1}#app>.dcol.b{grid-column:2}#app[data-t=log]>.dcol.a{position:sticky;top:24px}
 #app>.dcol>*:last-child{margin-bottom:0}
 h1{font-size:30px}
@@ -213,6 +223,12 @@ h1{font-size:30px}
 .item:hover{background:rgba(127,127,127,.07)}
 .x:hover{color:var(--tx)}
 .card svg{max-height:360px}
+#app .trr{display:none}
+.nav .nmode{margin:0 4px 18px}.nav .nmode .seg{display:flex;width:100%}.nav .nmode .seg button{flex:1;text-align:center;padding:8px 0;font-size:13.5px;border-radius:0;max-width:none}.nav .nmode .seg button:hover{background:none;color:var(--tx)}
+.nav .nsp{flex:1}
+.nav .nprof{display:flex;align-items:center;gap:10px;padding:10px 10px;border-top:0;margin-top:8px}
+.nav .nprof .avatar{width:36px;height:36px;font-size:14px}
+.nav .npt{display:flex;flex-direction:column;min-width:0;text-align:left}.nav .npt b{font-size:14.5px;font-weight:600;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nav .npt small{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 </style>
 </head>
@@ -298,10 +314,10 @@ function rollAll(){
 const MODES=['eval','pa','sim'],modeName=m=>({eval:'Eval',sim:'Sim'}[m]||'PA'),modeOn=m=>m=='eval'?'on e':m=='sim'?'on sim':'on p';
 const inMode=e=>(e.mode||'pa')===(S.mode||'pa'),evc=()=>S.mode==='eval'?' ev':S.mode==='sim'?' sm':'';
 function modeSwitch(){const m=S.mode||'pa';return `<div class="seg msw">${MODES.map(k=>`<button data-mode="${k}" class="${m==k?modeOn(k):''}">${modeName(k)}</button>`).join('')}</div>`}
-function renderNav(){$('#nav').innerHTML=[['home','Today'],['log','Journal'],['stats','Stats'],['pay','Payouts'],['tax','Tax']].map(([k,l])=>`<button data-tab="${k}" class="${tab==k?'on':''}">${l}</button>`).join('')}
+function renderNav(){const _dk=matchMedia('(min-width:1000px)').matches;const dk=matchMedia('(min-width:1000px)').matches;$('#nav').innerHTML=(dk?[['home','Today & Journal'],['stats','Stats'],['pay','Payouts'],['tax','Tax']]:[['home','Today'],['log','Journal'],['stats','Stats'],['pay','Payouts'],['tax','Tax']]).map(([k,l])=>`<button data-tab="${k}" class="${tab==k?'on':''}">${l}</button>`).join('');if(_dk){const p=S.prefs||{},nm=esc(p.name||(sess&&sess.email)||'Profile');$('#nav').insertAdjacentHTML('afterbegin',`<div class="nmode"><div class="lbl" style="margin:0 2px 6px">Account</div>${modeSwitch()}</div>`);$('#nav').insertAdjacentHTML('beforeend',`<div class="nsp"></div><button class="nprof${tab=='settings'?' on':''}" data-act="settings" aria-label="Profile and settings"><span class="avatar">${avatarHTML()}</span><span class="npt"><b>${nm}</b><small class="syncs">${esc(syncLabel())}</small></span></button>`)}}
 function fadeApp(){const a=$('#app');a.classList.remove('fade');void a.offsetWidth;a.classList.add('fade')}
 function deskLayout(){
-  const app=$('#app');app.dataset.t=tab;
+  const app=$('#app');app.dataset.t=tab;app.classList.toggle('dk',tab=='home'&&matchMedia('(min-width:1000px)').matches);if(app.classList.contains('dk'))return;
   if(!matchMedia('(min-width:1000px)').matches||tab=='settings')return;
   const k=[...app.children];if(k.length<4)return;
   let cut;const ixStack=k.findIndex((c,i)=>i>1&&c.classList.contains('stack'));
@@ -318,7 +334,9 @@ function render(){
   const net=p=>sum(E.filter(e=>e.date.startsWith(p)),'net');
   renderNav();
   let h='';
-  if(tab=='home'){const tn=sum(E.filter(e=>e.date==t),'net');
+  const dk=matchMedia('(min-width:1000px)').matches;if(dk&&tab=='log')tab='home';
+  if(tab=='home'&&dk){h=deskHome(E)}
+  else if(tab=='home'){const tn=sum(E.filter(e=>e.date==t),'net');
     const desk=matchMedia('(min-width:1000px)').matches,BTNS='<div class="stack"><button class="btn blue" data-act="manual">Add Trade</button><button class="btn out" data-act="scan">Read from screenshot</button><button class="glink" data-act="guide" style="margin:-4px 0 0;align-self:center">What should I screenshot?</button><button class="btn alt" data-act="exp">Add expense</button></div>';
     h=`${hdr('<img class="logo logo-w" src="netted-logo.png" alt="Netted"><img class="logo logo-d" src="netted-logo-dark.png" alt="Netted">',1)}<div class="sub">${new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})} · <span class="syncs">${esc(syncLabel())}</span></div>
     <div class="card${evc()}"><div class="lbl">Today, net</div><div class="big dual ${cls(tn)}"><span>${odo('today',money(tn,1))}</span>${fxr()?`<span class="dc">${cm(tn*fxr(),1)} ${HC()}</span>`:''}</div></div>
@@ -616,9 +634,27 @@ function statsHTML(E){
   const mn=Math.min(0,...pts),mx=Math.max(0,...pts),rg=(mx-mn)||1,w=300,hh=110,st=pts.length>1?w/(pts.length-1):0;
   const line=pts.map((v,i)=>(i*st).toFixed(1)+','+(hh-((v-mn)/rg)*hh).toFixed(1)).join(' '),zy=(hh-((0-mn)/rg)*hh).toFixed(1);
   const tc=E.reduce((a,e)=>{const c=wlOf(e);a.w+=c.w;a.l+=c.l;return a},{w:0,l:0}),T=(l,v,c,sub)=>`<div class="tile"><div class="lbl">${l}</div><div class="${c||''}" style="font-size:14px;font-weight:600;margin-top:3px;white-space:nowrap">${v}</div>${sub?`<div style="font-size:10.5px;color:var(--mut);margin-top:2px">${sub}</div>`:''}</div>`;
-  const X={wr:T('Win rate',(W.length+L.length)?Math.round(W.length/(W.length+L.length)*100)+'%':'—','','days'),aw:T('Avg win',money(avg(W)),'up'),al:T('Avg loss',money(avg(L)),'dn'),pf:T('Profit factor',sl?(sw/sl).toFixed(2):(sw?'∞':'0')),dd:T('Drawdown',dd>.005?money(-dd):'$0.00',dd>.005?'dn':'',dd>.005?(ddNow>.005?'max, per account · now '+money(-ddNow)+' from peak':'max, per account · back at your high'):'max, per account · never below your high'),tw:T('Trades W / L',tc.w+tc.l?tc.w+' / '+tc.l:'—','',tc.w+tc.l?Math.round(tc.w/(tc.w+tc.l)*100)+'% won':'')};
+  const X=statsTiles(E,{T,W,L,sw,sl,avg,dd,ddNow,tc});
   return barHTML(E,X)+symHTML(E);
 }
+function statsTiles(E,o){const {T,W,L,sw,sl,avg,dd,ddNow,tc}=o;
+  return {wr:T('Win rate',(W.length+L.length)?Math.round(W.length/(W.length+L.length)*100)+'%':'—','','days'),aw:T('Avg win',money(avg(W)),'up'),al:T('Avg loss',money(avg(L)),'dn'),pf:T('Profit factor',sl?(sw/sl).toFixed(2):(sw?'∞':'0')),dd:T('Drawdown',dd>.005?money(-dd):'$0.00',dd>.005?'dn':'',dd>.005?(ddNow>.005?'max, per account · now '+money(-ddNow)+' from peak':'max, per account · back at your high'):'max, per account · never below your high'),tw:T('Trades W / L',tc.w+tc.l?tc.w+' / '+tc.l:'—','',tc.w+tc.l?Math.round(tc.w/(tc.w+tc.l)*100)+'% won':'')};
+}
+function statsX(E){if(!E.length)return null;const G={};E.forEach(e=>{G[e.date]=(G[e.date]||0)+n(e.net)});const nets=Object.keys(G).sort().map(k=>G[k]),W=nets.filter(v=>v>0),L=nets.filter(v=>v<0);
+  const sw=W.reduce((a,b)=>a+b,0),sl=Math.abs(L.reduce((a,b)=>a+b,0)),avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+  const D1={};E.forEach(e=>{D1[e.date]=(D1[e.date]||0)+perAcct(e,'net')});let c1=0,pk=0,dd=0;Object.keys(D1).sort().forEach(d=>{c1+=D1[d];pk=Math.max(pk,c1);dd=Math.max(dd,pk-c1)});const ddNow=pk-c1;
+  const tc=E.reduce((a,e)=>{const c=wlOf(e);a.w+=c.w;a.l+=c.l;return a},{w:0,l:0}),T=(l,v,c,sub)=>`<div class="tile"><div class="lbl">${l}</div><div class="${c||''}" style="font-size:14px;font-weight:600;margin-top:3px;white-space:nowrap">${v}</div>${sub?`<div style="font-size:10.5px;color:var(--mut);margin-top:2px">${sub}</div>`:''}</div>`;
+  return statsTiles(E,{T,W,L,sw,sl,avg,dd,ddNow,tc})}
+function deskHome(E){
+  const t=today(),ym=t.slice(0,7),y=t.slice(0,4),wk=ymd(monOf(new Date())),wkEnd=ymd(new Date(monOf(new Date()).getTime()+6*864e5));
+  const sm=f=>sum(E.filter(f),'net'),tn=sm(e=>e.date==t),wn=sm(e=>e.date>=wk&&e.date<=wkEnd),mn=sm(e=>e.date.startsWith(ym)),yn=sm(e=>e.date.startsWith(y));
+  const tot=(l,v,k)=>`<div class="card dkt${evc()}"><div class="lbl">${l}</div><div class="dkv ${cls(v)}">${odo(k,money(v,1))}</div>${cadLine(v,1,cls(v))}</div>`;
+  const p=cal.getFullYear()+'-'+pad(cal.getMonth()+1),M=E.filter(e=>e.date.startsWith(p)).sort((a,b)=>b.date.localeCompare(a.date));
+  return `<div class="dkh"><div class="dkti"><h1>Today</h1><div class="sub" style="margin:2px 0 0">${new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})} · <span class="syncs">${esc(syncLabel())}</span></div></div>
+    <div class="dka"><button class="btn blue" data-act="scan">Read from screenshot</button><button class="btn out" data-act="manual">Add Trade</button><button class="btn alt" data-act="exp">Add expense</button></div>${topRight(1)}</div>
+  <div class="dktot">${tot('Today, net',tn,'today')}${tot('This week',wn,'week')}${tot('This month',mn,'month')}${tot('This year',yn,'year')}</div>
+  <div class="dkcols"><div class="dkl">${calHTML(E)}<div class="lbl" style="margin:16px 0 6px 2px">${cal.toLocaleDateString(undefined,{month:'long',year:'numeric'})} logs, newest first</div>${M.length?`<div class="card">${dayRows(M)}</div>`:'<div class="empty">No days logged this month. Read a screenshot to log your first one.</div>'}</div>
+  <div class="dkr">${barHTML(E,statsX(E))}${goalHTML(E)}${fxNote()}<div style="text-align:center;margin-top:6px"><button class="glink" data-act="guide">What should I screenshot?</button></div></div></div>`}
 function taxHTML(E,y){
   const yrs=[...new Set([...E.map(e=>e.date.slice(0,4)),...S.expenses.map(e=>e.date.slice(0,4)),...S.withdrawals.map(e=>e.date.slice(0,4))])].sort().reverse();if(!yrs.length)yrs.push(y);
   let h=`${hdr('Tax summary',0)}<div class="sub">Payouts, expenses and tax set-aside by year</div><div class="card"><div class="row"><span>Subtract PA trading fees from payouts</span><button class="chip ${S.deductFees===false?'':'on'}" data-act="tgfees" style="margin:0">${S.deductFees===false?'Off':'On'}</button></div><div class="msg" style="margin:6px 0 0">Fees and commissions from Eval and Sim trades never count toward taxes or payouts.</div></div>`+yrs.map(yr=>{
