@@ -103,6 +103,7 @@ label{display:block;color:var(--mut);font-size:12px;margin:10px 0 4px}
 @keyframes su{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
 @keyframes dr{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 .eqline{stroke-dasharray:1;animation:dr 1s ease-out}.eqarea{animation:fo .9s ease-out}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
 @keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));max-width:528px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}#toast.on{opacity:1}#toast.act{pointer-events:auto;cursor:pointer;border-color:var(--blu)}
 #auth{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;align-items:center;justify-content:center;padding:24px;visibility:hidden;opacity:0;transition:opacity .5s ease,visibility 0s .5s}
@@ -507,11 +508,13 @@ function barHTML(E,X){
   const tick=v=>{const a=Math.abs(v);return (v<0?'−':'')+'$'+(a>=1000?(a/1000).toFixed(a%1000?1:0)+'k':a)},fmt=v=>(v>0?'+':v<0?'−':'')+'$'+Math.abs(Math.round(v));
   let g='';const k=Math.round((hi-lo)/step);
   for(let i=0;i<=k;i++){const v=lo+i*step,y=Y(v).toFixed(1);g+=`<line x1="${L0}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)" ${Math.abs(v)<1e-9?'':'stroke-dasharray="2 4"'}/><text x="${L0-7}" y="${(Y(v)+3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--mut)">${tick(v)}</text>`}
+  const avgD=real.length>1?tot/real.length:null;
   wk.forEach((c,i)=>{const v=c.v,w=Math.min(bw*.64,46),x=L0+i*bw+(bw-w)/2,cx=x+w/2;
     if(v){const up=v>0,h=Math.max(2,Math.abs(Y(v)-zy)),y=up?zy-h:zy;
       g+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="5" style="fill:var(${up?'--up':'--dn'});transform-box:fill-box;transform-origin:50% ${up?'100%':'0%'};animation:grow .5s ease-out both;animation-delay:${i*.05}s"/><text x="${cx.toFixed(1)}" y="${(up?y-4:y+h+11).toFixed(1)}" text-anchor="middle" font-size="10" style="fill:var(${up?'--up':'--dn'})">${fmt(v)}</text>`}
     else if(v===0)g+=`<rect x="${x.toFixed(1)}" y="${(zy-1).toFixed(1)}" width="${w.toFixed(1)}" height="2" rx="1" fill="var(--mut)"/>`;
     g+=`<text x="${cx.toFixed(1)}" y="${H-19}" text-anchor="middle" font-size="10.5" fill="var(--mut)">${c.lab}</text><text x="${cx.toFixed(1)}" y="${H-6}" text-anchor="middle" font-size="9" fill="var(--mut)" opacity=".7">${c.sub}</text>`});
+  if(avgD!==null){const ay=Y(avgD).toFixed(1);g+=`<line x1="${L0}" x2="${W-R}" y1="${ay}" y2="${ay}" stroke="var(--blu,#6c8fb8)" stroke-width="1.6" stroke-dasharray="6 5" stroke-linecap="round" style="animation:fadein .6s ease-out .3s both"/>`}
   const o={month:'short',day:'numeric'},end=day(we.length?6:4),cur=ymd(wkStart)==ymd(monOf(new Date()));
   const inWk=(e,st)=>{const a=ymd(st),b=ymd(new Date(st.getFullYear(),st.getMonth(),st.getDate()+6));return e.date>=a&&e.date<=b};
   const prevSt=new Date(wkStart.getFullYear(),wkStart.getMonth(),wkStart.getDate()-7),thisW=E.filter(e=>inWk(e,wkStart)),prevW=E.filter(e=>inWk(e,prevSt));
@@ -520,6 +523,7 @@ function barHTML(E,X){
   return `<div class="card${evc()}"><div class="row"><button class="x" data-wk="-1">‹</button><b>${wkStart.toLocaleDateString(undefined,o)} – ${end.toLocaleDateString(undefined,o)}</b><button class="x" data-wk="1" ${cur?'disabled style="opacity:.25"':''}>›</button></div>
   <div class="row" style="margin:2px 0 4px"><span class="lbl">Week net · ${real.length} day${real.length==1?'':'s'} logged</span><div style="text-align:right"><b class="${cls(tot)}">${odo('wnet',money(tot,1))}</b>${cadLine(tot,1,cls(tot))}</div></div>
   <svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg>
+  ${avgD!==null?`<div class="row" style="justify-content:flex-start;gap:8px;margin:2px 0 0;font-size:12.5px;color:var(--mut)"><svg width="22" height="6" style="flex:none"><line x1="1" x2="21" y1="3" y2="3" stroke="var(--blu,#6c8fb8)" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round"/></svg><span>Daily average this week: <b class="${cls(avgD)}">${money(avgD,1)}</b> over ${real.length} days</span></div>`:''}
   <div class="grid g3" style="margin-top:12px">${tile('Best day',bestV>0?nm(bestV)+' '+fmt(bestV):'—',bestV>0?'up':'')}${tile('Worst day',worstV<0?nm(worstV)+' '+fmt(worstV):'—',worstV<0?'dn':'')}${X?X.dd:''}${X?X.aw+X.al+X.wr+X.pf+X.tw:''}${tile('Fees (wk)',money(sum(thisW,'fees')))}</div><div class="sub" style="margin:8px 0 0;font-size:12px">${(()=>{const pn=sum(prevW,'net');return prevW.length?'Previous week '+money(pn,1)+(thisW.length?' · '+(Math.abs(tot-pn)<.005?'same as this week':'this week is '+(tot>pn?'ahead':'behind')+' by '+money(Math.abs(tot-pn))):''):'No trades the previous week'})()}</div><button class="btn alt" data-act="wkpdf" style="margin-top:10px">Download this week as PDF</button></div>`;
 }
 function gOf(){const G=S.goals||(S.goals={});if(S.goal&&!G.pa){G.pa={t:n(S.goal)}}return G[S.mode]||null}
@@ -607,11 +611,12 @@ function statsHTML(E){
   if(!E.length)return '<div class="empty">Log a few days to see your stats.</div>';
   const G={};E.forEach(e=>{const x=G[e.date]||(G[e.date]={date:e.date,net:0,tags:[]});x.net+=n(e.net);(e.tags||[]).forEach(t=>{if(!x.tags.includes(t))x.tags.push(t)})});const A=Object.values(G).sort((a,b)=>a.date.localeCompare(b.date)),nets=A.map(e=>n(e.net)),W=nets.filter(v=>v>0),L=nets.filter(v=>v<0);
   const sw=W.reduce((a,b)=>a+b,0),sl=Math.abs(L.reduce((a,b)=>a+b,0)),avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
-  let c=0,pk=0,dd=0;const pts=nets.map(v=>c+=v);pts.forEach(v=>{pk=Math.max(pk,v);dd=Math.max(dd,pk-v)});
+  let c=0;const pts=nets.map(v=>c+=v);
+  const D1={};E.forEach(e=>{D1[e.date]=(D1[e.date]||0)+perAcct(e,'net')});let c1=0,pk=0,dd=0;Object.keys(D1).sort().forEach(d=>{c1+=D1[d];pk=Math.max(pk,c1);dd=Math.max(dd,pk-c1)});const ddNow=pk-c1;
   const mn=Math.min(0,...pts),mx=Math.max(0,...pts),rg=(mx-mn)||1,w=300,hh=110,st=pts.length>1?w/(pts.length-1):0;
   const line=pts.map((v,i)=>(i*st).toFixed(1)+','+(hh-((v-mn)/rg)*hh).toFixed(1)).join(' '),zy=(hh-((0-mn)/rg)*hh).toFixed(1);
   const tc=E.reduce((a,e)=>{const c=wlOf(e);a.w+=c.w;a.l+=c.l;return a},{w:0,l:0}),T=(l,v,c,sub)=>`<div class="tile"><div class="lbl">${l}</div><div class="${c||''}" style="font-size:14px;font-weight:600;margin-top:3px;white-space:nowrap">${v}</div>${sub?`<div style="font-size:10.5px;color:var(--mut);margin-top:2px">${sub}</div>`:''}</div>`;
-  const X={wr:T('Win rate',(W.length+L.length)?Math.round(W.length/(W.length+L.length)*100)+'%':'—','','days'),aw:T('Avg win',money(avg(W)),'up'),al:T('Avg loss',money(avg(L)),'dn'),pf:T('Profit factor',sl?(sw/sl).toFixed(2):(sw?'∞':'0')),dd:T('Drawdown',money(-dd),'dn'),tw:T('Trades W / L',tc.w+tc.l?tc.w+' / '+tc.l:'—','',tc.w+tc.l?Math.round(tc.w/(tc.w+tc.l)*100)+'% won':'')};
+  const X={wr:T('Win rate',(W.length+L.length)?Math.round(W.length/(W.length+L.length)*100)+'%':'—','','days'),aw:T('Avg win',money(avg(W)),'up'),al:T('Avg loss',money(avg(L)),'dn'),pf:T('Profit factor',sl?(sw/sl).toFixed(2):(sw?'∞':'0')),dd:T('Drawdown',dd>.005?money(-dd):'$0.00',dd>.005?'dn':'',dd>.005?(ddNow>.005?'max, per account · now '+money(-ddNow)+' from peak':'max, per account · back at your high'):'max, per account · never below your high'),tw:T('Trades W / L',tc.w+tc.l?tc.w+' / '+tc.l:'—','',tc.w+tc.l?Math.round(tc.w/(tc.w+tc.l)*100)+'% won':'')};
   return barHTML(E,X)+symHTML(E);
 }
 function taxHTML(E,y){
