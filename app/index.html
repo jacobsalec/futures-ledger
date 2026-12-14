@@ -249,6 +249,7 @@ h1{font-size:30px}
 .dvside{border-radius:8px;padding:3px 9px;font-size:12px;font-weight:600;background:var(--blu);color:#fff}.dvside.sh{background:#77746d}
 .dvtab td:nth-child(5){white-space:nowrap}
 @media (max-width:1240px){.dvl{flex-basis:220px}.dvtab{min-width:0}.dvtab .ex{display:none}.dvm{padding:20px 20px 24px}}
+.dvents{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
 .dv2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;align-items:start}.dv2 .card{margin:0}
 .nav .nmode{margin:0 4px 18px}.nav .nmode .seg{display:flex;width:100%}.nav .nmode .seg button{flex:1;text-align:center;padding:8px 0;font-size:13.5px;border-radius:0;max-width:none}.nav .nmode .seg button:hover{background:none;color:var(--tx)}
 .nav .nsp{flex:1}
@@ -871,7 +872,7 @@ function deskView(o){
     <div class="dvlist">${list}</div>
     <div class="row" style="border-top:1px solid var(--line);padding:10px 4px 0;font-size:14px"><span class="sub" style="margin:0">Week net</span><b class="${cls(wk)}">${money(wk,1)}</b></div></aside>
   <div class="dvm">
-    ${multi?`<div style="margin:0 0 8px"><button class="editbtn" data-act="backlist" data-date="${esc(o.date)}">‹ All entries this day</button></div>`:''}
+    ${multi?(()=>{const X=S.entries.filter(v=>v.date==o.date&&inMode(v)),t=sum(X,'net');return `<div class="dvents"><span class="sub" style="margin:0;font-size:13px">${X.length} entries this day · total <b class="${cls(t)}">${money(t,1)}</b></span><div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-start">${X.map((e,i)=>`<button class="chip ${e.id==o.id?'on':''}" data-edit="${e.id}" style="margin:0">Entry ${i+1}${n(e.accounts)>1?' · ×'+n(e.accounts):''} · ${money(n(e.net),1)}</button>`).join('')}</div></div>`})():''}
     <div class="row" style="align-items:flex-start;gap:10px"><div style="min-width:0"><div style="font-size:24px;font-weight:650;letter-spacing:-.02em">${fd(o.date,{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</div><div class="sub" style="margin:2px 0 0">${modeName(o.mode||'pa')} account · ${k} account${k==1?'':'s'} · ${scr?'logged from screenshot':'entered by hand'}</div></div>
       <div class="row" style="gap:8px;flex:none"><button class="editbtn" data-act="editday">${pen} Edit</button><button class="btn blue" data-act="addsame" data-date="${esc(o.date)}" style="width:auto;padding:10px 16px;font-size:14px">+ Add another entry</button><button class="x" data-act="close">✕</button></div></div>
     <div class="card dvsum"><div><div class="lbl">Net P&amp;L</div><div class="${cls(n(o.net))}" style="font-size:40px;font-weight:650;letter-spacing:-.03em;line-height:1.1">${money(n(o.net),1)}</div>${cadLine(n(o.net),1,cls(n(o.net)))}${k>1?`<div class="${cls(perAcct(o,'net'))}" style="font-size:14px;font-weight:600;margin-top:2px">${money(perAcct(o,'net'),1)} per account <span style="color:var(--mut);font-weight:400">× ${k}</span></div>`:''}${wlLine(o)?`<div class="sub" style="margin:6px 0 0">${wlLine(o)}</div>`:''}</div>
@@ -1005,6 +1006,7 @@ function holidayView(date){sheetDay=date;
   stag();
 }
 function dayList(date){sheetDay=date;
+  if(matchMedia('(min-width:1000px)').matches){const X0=S.entries.filter(e=>e.date==date&&inMode(e));if(X0.length){draft=JSON.parse(JSON.stringify(X0[0]));status='';view();return}}
   const X=S.entries.filter(e=>e.date==date&&inMode(e)),t=sum(X,'net'),f=sum(X,'fees'),m=sum(X,'micros');
   $('#pane').innerHTML=`<div class="row"><b style="font-size:19px">${fd(date,{weekday:'short',month:'short',day:'numeric',year:'numeric'})}</b><button class="x" data-act="close">✕</button></div>
   <div style="text-align:center;padding:14px 0 8px"><div class="lbl">Day total, net</div><div class="big ${cls(t)}">${money(t,1)}</div><div class="sub" style="margin:2px 0 0">${X.length} entries · ${+m.toFixed(4)} micros · fees ${money(f)}</div></div>
