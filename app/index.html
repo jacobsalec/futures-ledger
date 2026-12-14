@@ -202,7 +202,7 @@ body{max-width:none;margin:0;padding:32px 48px 56px 264px;min-height:100vh}
 #app[data-t=stats],#app[data-t=home]{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
 #app[data-t=home] .dcol.a .card{padding:22px 24px}#app[data-t=home] .dcol.a .big{font-size:60px}#app[data-t=home] .dcol.a .mid{font-size:32px}#app[data-t=home] .dcol.a .lbl{font-size:13px}#app[data-t=home] .dcol.a .cadl{font-size:13.5px}#app[data-t=home] .dcol.a .dual .dc{font-size:15px}
 #app[data-t=stats] .dcol.a .card svg{max-height:none}#app[data-t=stats] .dcol.a .card{padding:20px 24px}#app[data-t=stats] .dcol.a .tile{padding:12px 14px}#app[data-t=stats] .dcol.a .tile>div:nth-child(2){font-size:17px!important}#app[data-t=stats] .g3 .lbl{font-size:11.5px}
-#app[data-t=settings],#app[data-t=settings]>*{max-width:640px}
+#app[data-t=settings]:not(.dk),#app[data-t=settings]:not(.dk)>*{max-width:640px}
 #app>*{grid-column:1/-1}
 #app.dk{display:block;max-width:1320px}
 .dkh{display:flex;align-items:center;gap:12px;margin-bottom:18px}.dkh .dkti{flex:1;min-width:0}.dkh h1{margin:0;font-size:30px;letter-spacing:-.02em}
@@ -250,6 +250,8 @@ h1{font-size:30px}
 .dvtab td:nth-child(5){white-space:nowrap}
 @media (max-width:1240px){.dvl{flex-basis:220px}.dvtab{min-width:0}.dvtab .ex{display:none}.dvm{padding:20px 20px 24px}}
 .dvents{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.stc{grid-template-columns:minmax(0,7fr) minmax(0,5fr)!important}.stcr{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap}.stcr .swrow{flex:1 1 300px}
+.stg2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.stg3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 10px}.stg3b{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stg3b .btn{margin:0;padding:11px 6px;font-size:14px}
 .dv2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;align-items:start}.dv2 .card{margin:0}
 .nav .nmode{margin:0 4px 18px}.nav .nmode .seg{display:flex;width:100%}.nav .nmode .seg button{flex:1;text-align:center;padding:8px 0;font-size:13.5px;border-radius:0;max-width:none}.nav .nmode .seg button:hover{background:none;color:var(--tx)}
 .nav .nsp{flex:1}
@@ -344,7 +346,7 @@ function modeSwitch(){const m=S.mode||'pa';return `<div class="seg msw">${MODES.
 function renderNav(){const _dk=matchMedia('(min-width:1000px)').matches;const dk=matchMedia('(min-width:1000px)').matches;$('#nav').innerHTML=(dk?[['home','Today & Journal'],['stats','Stats'],['pay','Payouts & Tax']]:[['home','Today'],['log','Journal'],['stats','Stats'],['pay','Payouts & Tax']]).map(([k,l])=>`<button data-tab="${k}" class="${tab==k?'on':''}">${l}</button>`).join('');if(_dk){const p=S.prefs||{},nm=esc(p.name||(sess&&sess.email)||'Profile');$('#nav').insertAdjacentHTML('afterbegin',`<div class="nmode"><div class="lbl" style="margin:0 2px 6px">Account</div>${modeSwitch()}</div>`);$('#nav').insertAdjacentHTML('beforeend',`<div class="nsp"></div><button class="nprof${tab=='settings'?' on':''}" data-act="settings" aria-label="Profile and settings"><span class="avatar">${avatarHTML()}</span><span class="npt"><b>${nm}</b><small class="syncs">${esc(syncLabel())}</small></span></button>`)}}
 function fadeApp(){const a=$('#app');a.classList.remove('fade');void a.offsetWidth;a.classList.add('fade')}
 function deskLayout(){
-  const app=$('#app');app.dataset.t=tab;app.classList.toggle('dk',(tab=='home'||tab=='stats'||tab=='pay')&&matchMedia('(min-width:1000px)').matches);if(app.classList.contains('dk'))return;
+  const app=$('#app');app.dataset.t=tab;app.classList.toggle('dk',(tab=='home'||tab=='stats'||tab=='pay'||tab=='settings')&&matchMedia('(min-width:1000px)').matches);if(app.classList.contains('dk'))return;
   if(!matchMedia('(min-width:1000px)').matches||tab=='settings')return;
   const k=[...app.children];if(k.length<4)return;
   let cut;const ixStack=k.findIndex((c,i)=>i>1&&c.classList.contains('stack'));
@@ -372,7 +374,7 @@ function render(){
     ${E.length?`<div class="lbl" style="margin:18px 0 6px">Recent</div><div class="card">${(()=>{const ds=[...new Set(E.map(e=>e.date))].slice(0,4);return dayRows(E.filter(e=>ds.includes(e.date)))})()}</div>`:''}`;
   }else if(tab=='log'){h=`${hdr('Journal',1)}<div class="sub">${E.length} logged day${E.length==1?'':'s'}. Tap a date to add or edit.</div>`+calHTML(E)+(()=>{const p=cal.getFullYear()+'-'+pad(cal.getMonth()+1),M=E.filter(e=>e.date.startsWith(p)).sort((a,b)=>b.date.localeCompare(a.date));return `<div class="lbl" style="margin:14px 0 6px">${cal.toLocaleDateString(undefined,{month:'long',year:'numeric'})} logs, newest first</div>`+(M.length?`<div class="card">${dayRows(M)}</div>`:'<div class="empty">No days logged this month.</div>')})();
   }else if(tab=='stats'&&dk){h=deskStats(E)}else if(tab=='stats'){h=phoneStats(E)}else if(false){h=`${hdr('Stats',1)}<div class="sub">${modeName(S.mode)} account · all logged days</div>`+statsHTML(E)+reconHTML();
-  }else if(tab=='settings')h=settingsHTML();
+  }else if(tab=='settings')h=dk?deskSettings():settingsHTML();
   else if(tab=='pay'||tab=='tax'){if(tab=='tax'){tab='pay';renderNav()}h=dk?deskPay(EA):phonePay(EA)}
   else h=taxHTML(EA,y);
   $('#app').innerHTML=h;deskLayout();if(tab=='tax'||tab=='stats')rcalc();if(tab!=='settings')refreshFx();rollAll();fitDual();setTimeout(fitDual,300);setTimeout(fitDual,900);
@@ -1383,6 +1385,43 @@ const hdr=(t,m)=>`<div class="row hdr"><h1>${t}</h1>${topRight(m)}</div>`;
 function avatarFrom(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{const z=400,c=document.createElement('canvas');c.width=c.height=z;const q=Math.min(i.width,i.height);c.getContext('2d').drawImage(i,(i.width-q)/2,(i.height-q)/2,q,q,0,0,z,z);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85))};i.onerror=()=>no(new Error('image'));i.src=u})}
 const COLS={up:['#4caf7d','#2fb5a0','#5aa0e0','#d6b04a','#e8e8e8'],dn:['#e5534b','#e8806c','#e59a4a','#e06a98','#9aa0a6'],btn:['#5a7ea6','#d97757','#4caf7d','#8a7fd1','#c75b7a','#4b5563'],ev:['#8fb4de','#6fc3e8','#6dd0b3','#e0c06a','#e88fb0','#a0a8b8'],sim:['#e0b26a','#e59a4a','#9fd36b','#6dd0b3','#d98fe0','#a0a8b8']};
 const DEF={up:'#7fc08f',dn:'#e8806c',btn:'#5a7ea6',ev:'#8fb4de',sim:'#e0b26a'};
+
+function deskSettings(){
+  const p=S.prefs||{},d=S.dev||{},ts=d.ts||100,th=d.theme||'auto',sm=p.startMode||'last',an=d.anim===false?'off':'on';
+  const sg=(key,val,cur,label,dev)=>`<button style="flex:1;padding:10px 6px" class="${String(cur)==String(val)?'on p':''}" data-pref="${key}" data-val="${val}"${dev?' data-dev="1"':''}>${label}</button>`;
+  const sw=(key,def)=>{const cur=p[key],list=COLS[key],cu=cur&&!list.includes(cur);return `<div class="swrow" style="margin:0">${list.map(c=>`<button class="swb${cur==c?' on':''}" data-pref="${key}" data-val="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}<label class="swb cust${cu?' on':''}"${cu?` style="background:${cur}"`:''}><input type="color" data-prefc="${key}" value="${cur||def}"></label><button class="chip${cur?'':' on'}" style="margin:0 0 0 4px" data-pref="${key}" data-val="">Default</button></div>`};
+  const lb=(t,m)=>`<label style="margin-top:${m==null?14:m}px">${t}</label>`;
+  const crow=(k,l,h,i)=>`<div class="stcr"${i?'':' style="border-top:0"'}><div style="flex:0 0 170px"><div style="font-weight:600">${l}</div><div class="sub" style="margin:0;font-size:12.5px">${h}</div></div>${sw(k,DEF[k])}</div>`;
+  return `<div class="dkh"><div class="dkti"><h1>Settings</h1><div class="sub" style="margin:2px 0 0">Make the app yours</div></div></div>
+  <div class="dkcols stc"><div class="dkl">
+    <div class="card"><div class="lbl" style="margin-bottom:14px">Profile</div>
+      <div class="row" style="justify-content:flex-start;gap:20px;align-items:center"><div class="avbig" style="width:96px;height:96px;font-size:38px;flex:none">${avatarHTML()}</div>
+      <div style="flex:1;min-width:0">${lb('Display name',0)}<input id="p-name" value="${esc(p.name||'')}" placeholder="Your name" autocomplete="off">
+      <div class="row" style="justify-content:flex-start;gap:8px;margin-top:10px"><button class="btn alt" style="width:auto;padding:9px 16px;margin:0" data-act="avpick">${p.avatar?'Change photo':'Upload photo'}</button>${p.avatar?'<button class="btn alt" style="width:auto;padding:9px 16px;margin:0" data-act="avrm">Remove photo</button>':''}</div></div></div></div>
+    <div class="card"><div class="lbl" style="margin-bottom:4px">Colours</div>
+      ${crow('up','Profit colour','Green days, gains',0)}${crow('dn','Loss colour','Red days, losses',1)}${crow('btn','Button colour','Main buttons',1)}${crow('ev','Eval mode colour','Cards while in Eval',1)}${crow('sim','Sim mode colour','Cards while in Sim',1)}</div>
+    <div class="card"><div class="lbl" style="margin-bottom:2px">Look and feel</div>
+      <div class="stg2"><div>${lb('Theme · this device')}<div class="seg">${sg('theme','auto',th,'Auto',1)}${sg('theme','dark',th,'Dark',1)}${sg('theme','light',th,'Light',1)}</div></div>
+      <div>${lb('Text size · this device')}<div class="seg">${sg('ts',90,ts,'Small',1)}${sg('ts',100,ts,'Default',1)}${sg('ts',112,ts,'Large',1)}${sg('ts',125,ts,'XL',1)}</div></div>
+      <div>${lb('Animations · this device')}<div class="seg">${sg('anim','on',an,'On',1)}${sg('anim','off',an,'Off',1)}</div></div>
+      <div style="display:flex;align-items:flex-end"><button class="btn alt" style="padding:10px;margin:0" data-act="resetlook">Reset colours and size</button></div></div></div>
+  </div><div class="dkr" style="position:static">
+    <div class="card"><div class="lbl" style="margin-bottom:10px">Live preview</div>
+      <div class="card${evc()}" style="margin:0;padding:14px 16px"><div class="lbl">Today, net</div><div class="up" style="font-size:32px;font-weight:650;letter-spacing:-.03em">+$1,234.56</div><div class="row" style="justify-content:flex-start;gap:14px"><b class="up">+$412.70 week</b><b class="dn">−$567.89 worst day</b></div></div>
+      <div class="row" style="margin-top:12px;gap:10px;justify-content:flex-start"><button class="btn blue" style="width:auto;padding:9px 16px;flex:none;margin:0" data-act="noop">Button</button><div class="seg msw" style="flex:none"><button class="on e">Eval</button><button class="on p" style="background:var(--tx);color:var(--bg)">PA</button><button class="on sim">Sim</button></div></div>
+      <div class="msg" style="margin:10px 0 0;font-size:12.5px">Colours, name and photo follow you to every device you sign in on. Theme, text size and animations stay on each device.</div></div>
+    <div class="card"><div class="lbl" style="margin-bottom:2px">Preferences</div>
+      ${lb('Open the app in')}<div class="seg">${sg('startMode','last',sm,'Last used')}${sg('startMode','pa',sm,'PA')}${sg('startMode','eval',sm,'Eval')}${sg('startMode','sim',sm,'Sim')}</div>
+      <div class="stg3"><div>${lb('PA accounts')}<input id="p-accpa" inputmode="numeric" value="${defAcc('pa')}"></div><div>${lb('Eval accounts')}<input id="p-acceval" inputmode="numeric" value="${defAcc('eval')}"></div><div>${lb('Sim accounts')}<input id="p-accsim" inputmode="numeric" value="${defAcc('sim')}"></div></div>
+      <div class="msg" style="margin:4px 0 0;font-size:12.5px">New entries start with these counts. Each entry multiplies its profit, fees and micros by its number of accounts.</div>
+      <div class="stg2"><div>${lb('Fee per micro, round trip ($)')}<input id="p-rate" inputmode="decimal" value="${esc(S.rate)}"></div><div>${lb('Tax set-aside rate (%)')}<input id="p-tax" inputmode="decimal" value="${esc(S.taxPct)}"></div></div>
+      ${lb('Home currency')}<select id="p-cur">${Object.entries(CURS).map(([c,v])=>`<option value="${c}"${HC()==c?' selected':''}>${c=='USD'?'US dollar only (no conversion)':c+' · '+v[1]}</option>`).join('')}</select><div class="msg" style="margin:4px 0 0;font-size:12.5px">Your trades stay in US dollars. Pick your own currency to also see amounts converted.</div></div>
+    ${acctCard()}
+    <div class="card"><div class="lbl" style="margin-bottom:6px">Account</div>${sess?`<div class="row"><span>Signed in as</span><b style="font-weight:500;font-size:14px">${esc(sess.email||'')}</b></div><div class="msg syncs" style="margin:4px 0 10px">${esc(syncLabel())}</div>
+      <div class="stg3b"><button class="btn alt" data-act="syncnow">Sync now</button><button class="btn alt" data-act="chpw">Change password</button><button class="btn alt" data-act="signout" style="color:var(--dn)">Sign out</button></div>
+      <div class="row" style="margin-top:10px"><button class="glink" data-act="fbopen" style="font-size:13.5px;padding:0">Send feedback</button><button class="glink" data-act="delacct" style="color:var(--mut);font-size:13px;padding:0">Delete my account</button></div>`:'<div class="msg">Preview mode: sign-in and syncing are off here.</div>'}</div>
+    <div class="msg" style="text-align:center;margin:0"><a href="../privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="../terms.html" target="_blank" rel="noopener">Terms of use</a> · <a href="mailto:support@netted.ca">support@netted.ca</a></div>
+  </div></div>`}
 function settingsHTML(){
   const p=S.prefs||{},d=S.dev||{},ts=d.ts||100,th=d.theme||'auto',sm=p.startMode||'last',an=d.anim===false?'off':'on';
   const sg=(key,val,cur,label,dev)=>`<button style="flex:1;padding:10px 6px" class="${String(cur)==String(val)?'on p':''}" data-pref="${key}" data-val="${val}"${dev?' data-dev="1"':''}>${label}</button>`;
@@ -1880,7 +1919,7 @@ document.addEventListener('input',e=>{
   if(['f-net','f-micros','f-ntr','f-rate','f-acc'].includes(el.id))calc();
   if(['w-amt','w-fx'].includes(el.id))wcalc();
   if(el.id=='tx-pct'){S.taxPct=n(el.value);save()}
-  if(el.id=='p-name'){S.prefs=S.prefs||{};if(el.value.trim())S.prefs.name=el.value.trim();else delete S.prefs.name;save()}
+  if(el.id=='p-name'){S.prefs=S.prefs||{};if(el.value.trim())S.prefs.name=el.value.trim();else delete S.prefs.name;if(matchMedia('(min-width:1000px)').matches)renderNav();save()}
   if(el.id=='p-accpa'||el.id=='p-acceval'||el.id=='p-accsim'){const v=Math.min(99,parseInt(el.value)||0);if(v>0){S.prefs=S.prefs||{};S.prefs[({'p-accpa':'accPA','p-acceval':'accEval','p-accsim':'accSim'})[el.id]]=v;save()}}
   if(el.id=='p-rate'){const v=n(el.value);if(v>0){S.rate=v;save()}}
   if(el.id=='p-tax'){S.taxPct=n(el.value);save()}
