@@ -44,6 +44,8 @@ h1{font-size:26px;margin:8px 0 2px;font-weight:650;letter-spacing:-.02em}
 .stack{display:grid;gap:10px;margin-bottom:12px}
 input,textarea{width:100%;min-width:0;max-width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit;font-size:16px}
 label{display:block;color:var(--mut);font-size:12px;margin:10px 0 4px}
+html{scrollbar-gutter:stable}
+html.slock,html.slock body{overflow:hidden;overscroll-behavior:none}
 .sheet{touch-action:pan-y;overscroll-behavior:contain;position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:5}
 .sheet.open{display:flex}
 .pane{overscroll-behavior:contain;background:var(--bg);width:100%;max-width:560px;max-height:92%;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;border-radius:22px 22px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom,0px))}
@@ -101,7 +103,7 @@ label{display:block;color:var(--mut);font-size:12px;margin:10px 0 4px}
 .cd.up{background:var(--upbg,rgba(70,160,100,.3))}.cd.dn{background:var(--dnbg,rgba(210,90,70,.3))}.cd.td{outline:1.5px solid var(--blu)}
 @keyframes fi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes fo{from{opacity:0}to{opacity:1}}
-@keyframes su{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+@keyframes su{from{transform:translateY(100%)}to{transform:none}}
 @keyframes dr{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 .eqline{stroke-dasharray:1;animation:dr 1s ease-out}.eqarea{animation:fo .9s ease-out}
 @keyframes fadein{from{opacity:0}to{opacity:1}}
@@ -178,16 +180,16 @@ select{width:100%;height:44px;background:var(--bg);color:var(--tx);border:1px so
 .cg.sm .cd.hd{border-color:rgba(165,115,225,.9)}.cg.sm .cd.hd:not(.up):not(.dn){background:rgba(165,115,225,.17)}
 .seg .on.sim{background:var(--sim,#e0b26a);color:var(--simtx,#2a1d05)}
 .fade{animation:fi .22s ease-out}
-.sheet.open{animation:fo .2s ease-out}
-.sheet.open .pane{animation:su .28s cubic-bezier(.2,.8,.2,1)}
+.sheet.open{animation:fo .3s ease-out}
+.sheet.open .pane{animation:su .42s cubic-bezier(.32,.72,0,1)}
 .stag>*{animation:fi .3s ease-out both;animation-delay:.24s}
 .stag>:nth-child(1){animation-delay:0s}.stag>:nth-child(2){animation-delay:.03s}.stag>:nth-child(3){animation-delay:.06s}.stag>:nth-child(4){animation-delay:.09s}.stag>:nth-child(5){animation-delay:.12s}.stag>:nth-child(6){animation-delay:.15s}.stag>:nth-child(7){animation-delay:.18s}.stag>:nth-child(8){animation-delay:.21s}
 .stag .item{animation:fi .3s ease-out both;animation-delay:.12s}.stag .item:nth-child(2){animation-delay:.2s}.stag .item:nth-child(3){animation-delay:.28s}.stag .item:nth-child(4){animation-delay:.36s}.stag .item:nth-child(5){animation-delay:.44s}.stag .item:nth-child(n+6){animation-delay:.5s}
 .editbtn{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);color:var(--tx);border-radius:12px;padding:8px 12px;font:inherit;font-size:14px}
-.sheet.closing{animation:fx .2s ease-in forwards}
-.sheet.closing .pane{animation:sd .22s cubic-bezier(.4,0,1,1) forwards}
+.sheet.closing{animation:fx .3s ease-out forwards}
+.sheet.closing .pane{animation:sd .32s cubic-bezier(.32,.72,0,1) forwards}
 @keyframes fx{from{opacity:1}to{opacity:0}}
-@keyframes sd{from{opacity:1;transform:none}to{opacity:0;transform:translateY(40px)}}
+@keyframes sd{from{transform:none}to{transform:translateY(105%)}}@keyframes sud{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}@keyframes sdd{from{opacity:1;transform:none}to{opacity:0;transform:translateY(8px) scale(.985)}}
 #app{transition:opacity .11s ease,transform .11s ease}#app.out{opacity:0;transform:translateY(-6px)}
 .odo{display:inline-flex;height:1.15em;line-height:1.15;vertical-align:bottom;font-variant-numeric:tabular-nums;white-space:pre}
 .odo .dg{display:block;height:1.15em;overflow:hidden}
@@ -236,6 +238,7 @@ h1{font-size:30px}
 .big{font-size:44px}
 .sheet{align-items:center;padding:24px}
 .pane{max-width:680px;max-height:90vh;border-radius:22px;padding-bottom:24px}
+.sheet.open .pane{animation:sud .26s cubic-bezier(.2,.8,.2,1)}.sheet.closing .pane{animation:sdd .2s ease-in forwards}.sheet.open{animation:fo .22s ease-out}.sheet.closing{animation:fx .22s ease-in forwards}
 #toast{left:264px;right:48px;bottom:28px;max-width:520px;margin:0}
 .btn,.chip,.cd,.item,.x,.editbtn,.seg button{cursor:pointer}
 .btn:hover{filter:brightness(1.08)}.btn.alt:hover{filter:none;border-color:var(--mut)}
@@ -876,10 +879,10 @@ function rcalc(){
 
 let closeT=null,prevTab='home',lockY=null;
 const getSc=()=>window.scrollY||document.documentElement.scrollTop||0,setSc=y=>window.scrollTo(0,y);
-function lockScroll(){const b=document.body;if(lockY!==null||!b||!b.style)return;lockY=window.scrollY||0;b.style.position='fixed';b.style.top=(-lockY)+'px';b.style.left='0';b.style.right='0'}
-function unlockScroll(){const b=document.body;if(lockY===null||!b||!b.style)return;const y=lockY;lockY=null;b.style.position='';b.style.top='';b.style.left='';b.style.right='';window.scrollTo(0,y)}
+function lockScroll(){if(lockY!==null)return;lockY=window.scrollY||0;document.documentElement.classList.add('slock')}
+function unlockScroll(){if(lockY===null)return;const y=lockY;lockY=null;document.documentElement.classList.remove('slock');if(Math.abs((window.scrollY||0)-y)>2)window.scrollTo(0,y)}
 function openSheet(){clearTimeout(closeT);const s=$('#sheet'),p=$('#pane');s.classList.remove('closing');p.style.transition='';p.style.transform='';s.style.transition='';s.style.background='';lockScroll();s.classList.add('open')}
-function closeSheet(){if($('#sheet').classList.contains('open')&&drPending())toast('Not saved yet. Your text is kept as a draft and comes back when you reopen it.');sheetDay=null;mnav=null;const s=$('#sheet');draft=null;xd=null;wd=null;status='';if(!s.classList.contains('open')||s.classList.contains('closing'))return;s.classList.add('closing');closeT=setTimeout(()=>{s.classList.remove('open','closing');unlockScroll();rollAll()},220)}
+function closeSheet(){if($('#sheet').classList.contains('open')&&drPending())toast('Not saved yet. Your text is kept as a draft and comes back when you reopen it.');sheetDay=null;mnav=null;const s=$('#sheet');draft=null;xd=null;wd=null;status='';if(!s.classList.contains('open')||s.classList.contains('closing'))return;s.classList.add('closing');closeT=setTimeout(()=>{s.classList.remove('open','closing');unlockScroll();rollAll()},matchMedia('(min-width:1000px)').matches?210:320)}
 const defAcc=m=>m=='eval'&&S.evAccts&&S.evAccts.length?Math.min(99,S.evAccts.length):Math.max(1,parseInt((S.prefs||{})[({eval:'accEval',sim:'accSim'})[m]||'accPA'])||1);
 function newDraft(o){return Object.assign({imgs:[],accounts:defAcc(S.mode||'pa'),mode:S.mode||'pa',id:null,date:today(),trades:[],micros:'',microsPer:'',ntr:1,basis:'net',net:'',notes:'',tags:[]},o)}
 function stag(){const p=$('#pane');p.classList.remove('stag');void p.offsetWidth;p.classList.add('stag');setTimeout(()=>p.classList.remove('stag'),700)}
@@ -998,8 +1001,8 @@ async function doFx(){
 function closeSwipe(){
   if(drPending())toast('Not saved yet. Your text is kept as a draft and comes back when you reopen it.');
   const s=$('#sheet'),p=$('#pane');draft=null;xd=null;wd=null;status='';
-  p.style.transition='transform .24s ease-in';p.style.transform='translateY(110%)';s.style.transition='background .24s ease';s.style.background='rgba(0,0,0,0)';
-  closeT=setTimeout(()=>{s.classList.remove('open','closing');p.style.transition='';p.style.transform='';s.style.transition='';s.style.background='';unlockScroll();rollAll()},250);
+  p.style.transition='transform .3s cubic-bezier(.32,.72,0,1)';p.style.transform='translateY(105%)';s.style.transition='background .3s ease-out';s.style.background='rgba(0,0,0,0)';
+  closeT=setTimeout(()=>{s.classList.remove('open','closing');p.style.transition='';p.style.transform='';s.style.transition='';s.style.background='';unlockScroll();rollAll()},310);
 }
 function initSwipe(){
   const p=$('#pane'),s=$('#sheet');let y0=null,dy=0,t0=0,drag=false;
@@ -1014,7 +1017,7 @@ function initSwipe(){
   const end=()=>{
     if(y0===null||!drag){y0=null;return}y0=null;drag=false;
     if(dy>110||(dy>60&&dy/(Date.now()-t0||1)>.6))closeSwipe();
-    else{p.style.transition='transform .22s ease';s.style.transition='background .22s ease';p.style.transform='translateY(0)';s.style.background='';setTimeout(()=>{p.style.transition='';p.style.transform='';s.style.transition=''},240)}
+    else{p.style.transition='transform .3s cubic-bezier(.32,.72,0,1)';s.style.transition='background .3s ease';p.style.transform='translateY(0)';s.style.background='';setTimeout(()=>{p.style.transition='';p.style.transform='';s.style.transition=''},320)}
   };
   p.addEventListener('touchend',end);p.addEventListener('touchcancel',end);
   document.addEventListener('keydown',e=>{if(e.key=='Escape'){if($('#viewer').classList.contains('on'))closeViewer(false);else if(s.classList.contains('open'))closeSheet()}});
