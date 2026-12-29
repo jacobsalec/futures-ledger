@@ -262,6 +262,21 @@ h1{font-size:30px}
 .dvents{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
 .stc{grid-template-columns:minmax(0,7fr) minmax(0,5fr)!important}.stcr{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap}.stcr .swrow{flex:1 1 300px}
 .stg2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.stg3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 10px}.stg3b{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stg3b .btn{margin:0;padding:11px 6px;font-size:14px}
+.pane:has(.fdw){max-width:1200px;width:calc(100vw - 80px)}
+.fdhd{align-items:center;margin-bottom:16px}
+.fd2{display:grid;grid-template-columns:minmax(0,11fr) minmax(360px,9fr);gap:16px;align-items:start}.fdl,.fdr{display:flex;flex-direction:column;gap:14px}.fdl .card,.fdr .card{margin:0}.fdr{position:sticky;top:0}
+.fdw label{margin-top:0}
+.fdscan{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1.5px dashed var(--blu);border-radius:16px;background:rgba(90,130,190,.07)}.fdscan.bad{border-color:var(--dn);background:rgba(220,90,90,.07)}.fdscan.bad .sub{color:var(--dn)}
+.fdcam{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:rgba(90,130,190,.16);color:var(--blu);flex:none}
+.fdg3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:14px;align-items:end}.fdg2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;align-items:end}
+.fdstep{display:flex;gap:6px;align-items:center}.fdstep .chip{margin:0;font-size:20px;padding:4px 14px;line-height:1.3}.fdstep input{width:60px;text-align:center}
+.fdw .tr{grid-template-columns:minmax(0,1fr) 72px 150px 84px 28px;grid-template-areas:"sym qty side res x";row-gap:0}
+.fdth{margin-bottom:6px!important}.fdth span{font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}.fdth span:nth-child(1){grid-area:sym}.fdth span:nth-child(2){grid-area:qty}.fdth span:nth-child(3){grid-area:side}.fdth span:nth-child(4){grid-area:res}.fdth span:nth-child(5){grid-area:x}
+.fdw .t-side button,.fdw .t-res button{flex:1}
+.fdnotes{min-height:260px;font-size:15px}
+.fdw .seg button{white-space:nowrap}@media (max-width:1240px){.fdg2{grid-template-columns:1fr}}
+.fdamt{font-size:22px!important;font-weight:600}
+.fdbtns{gap:8px}
 .pane:has(.rvw){max-width:1180px;width:calc(100vw - 80px)}
 .rvhd{align-items:center;gap:12px;margin-bottom:16px}.rvhd>div:first-child{flex:1}
 .rv2{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:start}.rvl,.rvr{display:flex;flex-direction:column;gap:14px}.rvl .card,.rvr .card{margin:0}
@@ -887,8 +902,36 @@ const defAcc=m=>m=='eval'&&S.evAccts&&S.evAccts.length?Math.min(99,S.evAccts.len
 function newDraft(o){return Object.assign({imgs:[],accounts:defAcc(S.mode||'pa'),mode:S.mode||'pa',id:null,date:today(),trades:[],micros:'',microsPer:'',ntr:1,basis:'net',net:'',notes:'',tags:[]},o)}
 function stag(){const p=$('#pane');p.classList.remove('stag');void p.offsetWidth;p.classList.add('stag');setTimeout(()=>p.classList.remove('stag'),700)}
 function paint(a){paint0();if(a)stag()}
+function formDesk(d){
+  const st=status,err=st&&st!='~'&&st.startsWith('!'),cam='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3.2"/><path d="M8 5l1.5-2h5L16 5"/></svg>';
+  const rows=d.trades.map((t,i)=>{const sh=String(t.side||'').toLowerCase().startsWith('s');return `<div class="tr"><input class="t-sym" data-t="${i}" data-k="symbol" placeholder="e.g. MNQH27" autocapitalize="characters" autocorrect="off" autocomplete="off" spellcheck="false" style="text-transform:uppercase" value="${esc(String(t.symbol||'').toUpperCase())}"><input class="t-qty" data-t="${i}" data-k="qty" inputmode="decimal" placeholder="0" value="${esc(t.qty)}" style="text-align:center"><div class="seg t-side"><button data-side="${i}:Long" class="${sh?'':'on l'}">Long</button><button data-side="${i}:Short" class="${sh?'on s':''}">Short</button></div><div class="seg wl t-res"><button data-res="${i}:W" class="${t.res=='W'?'on w':''}" aria-label="Win">W</button><button data-res="${i}:L" class="${t.res=='L'?'on lo':''}" aria-label="Loss">L</button></div><button class="x t-x" data-del="${i}" aria-label="Remove trade">✕</button></div>`}).join('');
+  return `<div class="fdw"><div class="row fdhd"><div><div style="font-size:24px;font-weight:650;letter-spacing:-.02em">${d.id?'Edit day':'Log a day'}</div><div class="sub" style="margin:2px 0 0">Read it from a screenshot, or fill it in by hand.</div></div><button class="x" data-act="close">✕</button></div>
+  <div class="fd2"><div class="fdl">
+    ${st=='~'?`<div class="card scanning" style="margin:0"><span class="spin" aria-hidden="true"></span><div><b>Reading your screenshot…</b><div class="sub" style="margin:0">Usually a few seconds. If everything reads cleanly, your trades are saved automatically.</div></div></div>`
+      :`<div class="fdscan${err?' bad':''}"><div class="fdcam">${cam}</div><div style="flex:1;min-width:0"><b>Read trades from a screenshot</b><div class="sub" style="margin:2px 0 0;font-size:13px">${err?esc(st.replace(/^!/,'')):'Netted fills in everything below for you.'} <button class="glink" data-act="guide" style="font-size:13px;padding:0">What should I screenshot?</button></div></div><button class="btn blue" data-act="scanhere" style="width:auto;margin:0;padding:10px 18px;flex:none">Choose screenshot</button></div>`}
+    ${st&&st!='~'&&!err?`<div class="msg">${esc(st)}</div>`:''}
+    <div class="card"><div class="fdg3"><div><label>Date</label><input type="date" id="f-date" value="${esc(d.date)}"></div>
+      <div><label>Account</label><div class="seg">${MODES.map(k=>`<button style="flex:1" data-emode="${k}" class="${(d.mode||'pa')==k?modeOn(k):''}">${modeName(k)}</button>`).join('')}</div></div>
+      <div><label>Number of accounts</label><div class="fdstep"><button class="chip" data-acc="-1" aria-label="Fewer accounts">−</button><input id="f-acc" inputmode="numeric" value="${esc(d.accounts||1)}"><button class="chip" data-acc="1" aria-label="More accounts">+</button></div></div></div></div>
+    <div class="card"><div class="row" style="margin-bottom:8px"><span class="lbl">Trades</span><span class="sub" style="margin:0;font-size:12.5px">For one account</span></div>
+      <div class="tr fdth"><span>Symbol</span><span style="text-align:center">Micros</span><span>Side</span><span>Result</span><span></span></div>
+      ${rows}<button class="btn alt" style="padding:9px;margin:2px 0 0" data-act="addtrade">+ Add trade</button></div>
+    <div class="card"><div class="fdg2"><div><label>The amount I'm entering is</label><div class="seg"><button style="flex:1" data-basis="net" class="${d.basis=='gross'?'':'on l'}">Net (after fees)</button><button style="flex:1" data-basis="gross" class="${d.basis=='gross'?'on l':''}">Gross (before fees)</button></div></div>
+      <div><label>Fee per micro, round trip ($)</label><input id="f-rate" inputmode="decimal" value="${S.rate}"></div></div>
+      <div class="row" style="margin-top:12px"><label id="l-amt" style="margin:0">${d.basis=='gross'?'Gross P&amp;L (before commissions)':'Net P&amp;L (as shown on your platform, after commissions)'}</label><button class="chip" style="margin:0;flex:none" data-act="flip">± Flip sign</button></div>
+      <input id="f-net" class="fdamt" style="margin-top:6px" inputmode="decimal" placeholder="0.00" value="${esc(d.net)}"></div>
+  </div><div class="fdr">
+    <div class="card fdsum"><div class="lbl">Net P&amp;L (after fees)</div><b id="o-net" style="font-size:34px;letter-spacing:-.03em;display:block;margin:2px 0 10px"></b>
+      <div class="row"><span class="sub" style="margin:0">Total micros</span><b id="o-tm"></b></div><div class="row" style="margin-top:6px"><span class="sub" style="margin:0">Fees &amp; commissions</span><b id="o-fees"></b></div><div class="row" style="margin-top:6px"><span class="sub" style="margin:0">Gross P&amp;L</span><b id="o-gross"></b></div>
+      <div class="msg" id="o-acc" style="margin:8px 0 0;text-align:left"></div></div>
+    <div class="row fdbtns">${d.id?'<button class="btn alt" data-act="delete" style="width:auto;margin:0;padding:12px 16px;color:var(--dn)">Delete day</button>':''}<button class="btn blue" data-act="save" style="margin:0;flex:1">Save day</button></div>
+    <div class="card"><div class="lbl" style="margin-bottom:8px">Tags</div><div>${TAGS.map(t=>`<button class="chip ${d.tags.includes(t)?'on':''}" data-tag="${t}">${t}</button>`).join('')}</div></div>
+    <div class="card"><div class="lbl" style="margin-bottom:8px">Notes</div><textarea id="f-notes" class="fdnotes" rows="10" placeholder="Setups, mistakes, how it felt. Press Enter for a new line, start a line with - for a bullet." style="line-height:1.5">${esc(d.notes||'')}</textarea>
+      <div class="thumbs" style="margin-top:10px">${(d.imgs||[]).map((id,i)=>`<div class="th" data-viewimg="${id}"><img data-img="${id}" alt=""><button class="thx" data-rmimg="${i}" aria-label="Remove">✕</button></div>`).join('')}${(d.imgs||[]).length<8?'<button class="thadd" data-act="addimg"><b>+</b><span>Screenshot</span></button>':''}</div></div>
+  </div></div></div>`}
 function paint0(){
   const d=draft;if(!d)return;d.tags=d.tags||[];if(!d._n){d._n=1;d.mode=d.mode||'pa';d.basis=d.basis||'net';d.accounts=Math.max(1,parseInt(d.accounts)||1);if(d.amt!==undefined&&d.amt!=='')d.net=d.amt;else if(d.basis=='gross'&&d.gross!==undefined&&d.gross!=='')d.net=d.gross}if(!d.trades||!d.trades.length)d.trades=[{symbol:'',side:'Long',qty:(n(d.micros)/(d.accounts||1))||'',pnl:''}];if(!d.trades.some(t=>n(t.qty))&&n(d.micros)){const q=+(n(d.micros)/(d.accounts||1)/d.trades.length).toFixed(4);d.trades.forEach(t=>t.qty=q)}setTimeout(calc,0);setTimeout(loadImgs,0);if(!d.imgs)d.imgs=[];
+  if(matchMedia('(min-width:1000px)').matches){$('#pane').innerHTML=formDesk(d);return}
   $('#pane').innerHTML=`<div class="row"><b style="font-size:20px">Trade Info</b><button class="x" data-act="close">✕</button></div>
   ${status=='~'?`<div class="card scanning"><span class="spin" aria-hidden="true"></span><div><b>Reading your screenshot…</b><div class="sub" style="margin:0">Usually a few seconds. If everything reads cleanly, your trades are saved automatically.</div></div></div>`:`<button class="btn out" data-act="scanhere" style="margin-top:10px;padding:11px">Read trades from a screenshot</button>`}
   ${status&&status!='~'?`<div class="msg ${status.startsWith('!')?'err':''}">${esc(status.replace(/^!/,''))}</div>`:''}${status.startsWith&&status.startsWith('!')?'<button class="btn alt" data-act="guide" style="margin-top:8px;padding:10px">See what to screenshot</button>':status=='~'?'':'<div style="text-align:center"><button class="glink" data-act="guide">What should I screenshot?</button></div>'}
