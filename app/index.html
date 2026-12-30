@@ -248,7 +248,7 @@ h1{font-size:30px}
 .x:hover{color:var(--tx)}
 .card svg{max-height:360px}
 #app .trr{display:none}
-.pane:has(.dvw){max-width:1240px;width:calc(100vw - 80px);padding:0;overflow:hidden;display:flex}
+.pane:has(.dvw){max-width:1240px;width:calc(100vw - 80px);height:min(880px,calc(100vh - 48px));padding:0;overflow:hidden;display:flex}
 .dvw{display:flex;width:100%;max-height:90vh}
 .dvl{flex:0 0 270px;border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:10px;overflow-y:auto}
 .dvlist{display:flex;flex-direction:column;gap:4px}
@@ -286,6 +286,7 @@ h1{font-size:30px}
 .rvfocus{border-left:3px solid var(--blu)}
 .rvf+.rvf{margin-top:14px}
 .rdl span{width:36px;height:10px;border-radius:5px}
+.dvswap{animation:dvs .26s cubic-bezier(.2,.8,.2,1)}@keyframes dvs{from{opacity:.25;transform:translateY(4px)}to{opacity:1;transform:none}}
 .dvstep{display:flex;gap:4px;padding-top:2px}.dvstep .x{width:34px;height:34px;border:1px solid var(--line);border-radius:10px;font-size:18px;display:flex;align-items:center;justify-content:center}.dvstep .x:disabled{opacity:.3;cursor:default}
 .dv2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;align-items:start}.dv2 .card{margin:0}
 .nav .nmode{margin:0 4px 18px}.nav .nmode .seg{display:flex;width:100%}.nav .nmode .seg button{flex:1;text-align:center;padding:8px 0;font-size:13.5px;border-radius:0;max-width:none}.nav .nmode .seg button:hover{background:none;color:var(--tx)}
@@ -901,7 +902,9 @@ function openSheet(){clearTimeout(closeT);const s=$('#sheet'),p=$('#pane');s.cla
 function closeSheet(){if($('#sheet').classList.contains('open')&&drPending())toast('Not saved yet. Your text is kept as a draft and comes back when you reopen it.');sheetDay=null;mnav=null;const s=$('#sheet');draft=null;xd=null;wd=null;status='';if(!s.classList.contains('open')||s.classList.contains('closing'))return;s.classList.add('closing');closeT=setTimeout(()=>{s.classList.remove('open','closing');unlockScroll();rollAll()},matchMedia('(min-width:1000px)').matches?210:320)}
 const defAcc=m=>m=='eval'&&S.evAccts&&S.evAccts.length?Math.min(99,S.evAccts.length):Math.max(1,parseInt((S.prefs||{})[({eval:'accEval',sim:'accSim'})[m]||'accPA'])||1);
 function newDraft(o){return Object.assign({imgs:[],accounts:defAcc(S.mode||'pa'),mode:S.mode||'pa',id:null,date:today(),trades:[],micros:'',microsPer:'',ntr:1,basis:'net',net:'',notes:'',tags:[]},o)}
-function stag(){const p=$('#pane');p.classList.remove('stag');void p.offsetWidth;p.classList.add('stag');setTimeout(()=>p.classList.remove('stag'),700)}
+let dvSoft=false;
+function dvSwap(){const m=document.querySelector('#pane .dvm');if(!m)return;m.classList.remove('dvswap');void m.offsetWidth;m.classList.add('dvswap')}
+function stag(){if(dvSoft){dvSoft=false;dvSwap();return}const p=$('#pane');p.classList.remove('stag');void p.offsetWidth;p.classList.add('stag');setTimeout(()=>p.classList.remove('stag'),700)}
 function paint(a){paint0();if(a)stag()}
 function formDesk(d){
   const st=status,err=st&&st!='~'&&st.startsWith('!'),cam='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3.2"/><path d="M8 5l1.5-2h5L16 5"/></svg>';
@@ -984,9 +987,9 @@ function deskView0(o){
     <div class="dvlist">${list}</div>
     <div class="row" style="border-top:1px solid var(--line);padding:10px 4px 0;font-size:14px"><span class="sub" style="margin:0">Week net</span><b class="${cls(wk)}">${money(wk,1)}</b></div></aside>
   <div class="dvm">
-    ${multi?(()=>{const X=S.entries.filter(v=>v.date==o.date&&inMode(v)),t=sum(X,'net');return `<div class="dvents"><span class="sub" style="margin:0;font-size:13px">${X.length} entries this day · total <b class="${cls(t)}">${money(t,1)}</b></span><div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-start">${X.map((e,i)=>`<button class="chip ${e.id==o.id?'on':''}" data-edit="${e.id}" style="margin:0">Entry ${i+1}${n(e.accounts)>1?' · ×'+n(e.accounts):''} · ${money(n(e.net),1)}</button>`).join('')}</div></div>`})():''}
     <div class="row" style="align-items:flex-start;gap:10px"><div style="min-width:0;display:flex;gap:10px;align-items:flex-start">${dvArrows(o.date)}<div style="min-width:0"><div style="font-size:24px;font-weight:650;letter-spacing:-.02em">${fd(o.date,{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</div><div class="sub" style="margin:2px 0 0">${modeName(o.mode||'pa')} account · ${k} account${k==1?'':'s'} · ${scr?'logged from screenshot':'entered by hand'}</div></div></div>
       <div class="row" style="gap:8px;flex:none"><button class="editbtn" data-act="editday">${pen} Edit</button><button class="btn blue" data-act="addsame" data-date="${esc(o.date)}" style="width:auto;padding:10px 16px;font-size:14px">+ Add another entry</button><button class="x" data-act="close">✕</button></div></div>
+    ${multi?(()=>{const X=S.entries.filter(v=>v.date==o.date&&inMode(v)),t=sum(X,'net');return `<div class="dvents"><span class="sub" style="margin:0;font-size:13px">${X.length} entries this day · total <b class="${cls(t)}">${money(t,1)}</b></span><div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-start">${X.map((e,i)=>`<button class="chip ${e.id==o.id?'on':''}" data-edit="${e.id}" style="margin:0">Entry ${i+1}${n(e.accounts)>1?' · ×'+n(e.accounts):''} · ${money(n(e.net),1)}</button>`).join('')}</div></div>`})():''}
     <div class="card dvsum"><div><div class="lbl">Net P&amp;L</div><div class="${cls(n(o.net))}" style="font-size:40px;font-weight:650;letter-spacing:-.03em;line-height:1.1">${money(n(o.net),1)}</div>${cadLine(n(o.net),1,cls(n(o.net)))}${k>1?`<div class="${cls(perAcct(o,'net'))}" style="font-size:14px;font-weight:600;margin-top:2px">${money(perAcct(o,'net'),1)} per account <span style="color:var(--mut);font-weight:400">× ${k}</span></div>`:''}${wlLine(o)?`<div class="sub" style="margin:6px 0 0">${wlLine(o)}</div>`:''}</div>
       <div class="dvt">${T('Gross P&amp;L',money(n(o.gross),1),cls(n(o.gross)))}${T('Fees',money(n(o.fees)))}${T('Micros',+n(o.micros).toFixed(2))}${T('Time in trades',tsec?dLab(tsec):'—')}</div></div>
     ${tr.length?`<div class="card"><div class="row" style="margin-bottom:6px"><span class="lbl">Trades${k>1?' (per account)':''}</span><span class="sub" style="margin:0;font-size:12px">P&amp;L before fees, net after</span></div><div style="overflow-x:auto"><table class="dvtab"><thead><tr><th>Instrument</th><th>Side</th><th class="r">Micros</th><th class="ex">Entry → exit</th><th>Time</th><th class="r">P&amp;L</th><th class="r">Fees</th><th class="r">Net</th><th>Result</th></tr></thead><tbody>${rows}<tr class="tot"><td colspan="2">Day total${k>1?' (per account)':''}</td><td class="r">${+gq.toFixed(2)}</td><td class="ex"></td><td></td><td class="r ${cls(known?gp:perAcct(o,'net')+perAcct(o,'fees'))}">${money(known?gp:perAcct(o,'net')+perAcct(o,'fees'),1)}</td><td class="r mut">${money(known?gf:perAcct(o,'fees'))}</td><td class="r ${cls(known?gp-gf:perAcct(o,'net'))}">${money(known?gp-gf:perAcct(o,'net'),1)}</td><td></td></tr></tbody></table></div></div>`:''}
@@ -1955,10 +1958,10 @@ document.addEventListener('click',e=>{
   if(D.acc){const f=$('#f-acc');f.value=Math.max(1,Math.min(99,(parseInt(f.value)||1)+ +D.acc));if(draft)draft.accounts=+f.value;calc();return}
   if(D.emode){const pm=draft.mode,f=$('#f-acc');if(f&&!(draft.accts||[]).length&&(parseInt(f.value)||1)===defAcc(pm)){f.value=defAcc(D.emode);draft.accounts=+f.value}draft.mode=D.emode;calc();[...g.parentNode.children].forEach(b=>b.className=b===g?modeOn(D.emode):'');return}
   if(D.basis){draft.basis=D.basis;[...g.parentNode.children].forEach(b=>b.className=b===g?'on l':'');$('#l-amt').textContent=D.basis=='gross'?'Gross P&L (before commissions)':'Net P&L (as shown on your platform, after commissions)';calc();return}
-  if(D.dvday){dvWs=monOf(new Date(D.dvday+'T12:00'));openDay(D.dvday);return}
-  if(D.dvwk){const o=draft;if(!o)return;const b=dvWs||monOf(new Date(o.date+'T12:00')),ws=new Date(b.getFullYear(),b.getMonth(),b.getDate()+7*(+D.dvwk)),a=ymd(ws),z=ymd(new Date(ws.getFullYear(),ws.getMonth(),ws.getDate()+6));dvWs=ws;
-    const k=dvDays().find(d=>d>=a&&d<=z);if(k){openDay(k);stag();return}draft={date:a,_empty:1,trades:[]};$('#pane').innerHTML=deskView(draft);stag();return}
-  if(D.dvstep){const o=draft;if(!o||g.disabled)return;const k=dvNext(o.date,+D.dvstep);if(!k)return;dvWs=monOf(new Date(k+'T12:00'));openDay(k);stag();return}
+  if(D.dvday){dvSoft=!!document.querySelector('#pane .dvw');dvWs=monOf(new Date(D.dvday+'T12:00'));openDay(D.dvday);dvSoft=false;return}
+  if(D.dvwk){const o=draft;if(!o)return;dvSoft=true;const b=dvWs||monOf(new Date(o.date+'T12:00')),ws=new Date(b.getFullYear(),b.getMonth(),b.getDate()+7*(+D.dvwk)),a=ymd(ws),z=ymd(new Date(ws.getFullYear(),ws.getMonth(),ws.getDate()+6));dvWs=ws;
+    const k=dvDays().find(d=>d>=a&&d<=z);if(k){openDay(k);dvSoft=false;return}draft={date:a,_empty:1,trades:[]};$('#pane').innerHTML=deskView(draft);dvSoft=false;dvSwap();return}
+  if(D.dvstep){const o=draft;if(!o||g.disabled)return;dvSoft=true;const k=dvNext(o.date,+D.dvstep);if(!k)return;dvWs=monOf(new Date(k+'T12:00'));openDay(k);dvSoft=false;return}
   if(D.taxyr){taxYr=D.taxyr;const y=getSc();render();setSc(y);return}
   if(D.smon){if(g.disabled)return;stMon=new Date(stMon.getFullYear(),stMon.getMonth()+ +D.smon,1);render();return}
   if(D.wk){if(g.disabled)return;wkStart.setDate(wkStart.getDate()+7*+D.wk);render();return}
