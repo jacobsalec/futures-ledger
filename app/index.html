@@ -103,6 +103,11 @@ html.slock,html.slock body{overflow:hidden;overscroll-behavior:none}
 @media (max-width:999px){.wsteps{grid-template-columns:1fr}.wst:not(.now){padding:9px 12px}.wst:not(.now) .sub{display:none}}
 #dropz{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(8,10,14,.72);backdrop-filter:blur(3px);pointer-events:none}#dropz.on{display:flex;animation:fo .15s ease-out}
 .dzb{text-align:center;padding:40px 56px;border:2px dashed var(--blu);border-radius:22px;background:rgba(30,36,46,.9);color:var(--tx)}
+#savebar{position:fixed;left:50%;bottom:22px;transform:translate(-50%,140%);z-index:950;display:flex;align-items:center;gap:18px;padding:10px 10px 10px 18px;border-radius:16px;background:var(--card,#232323);border:1px solid rgba(90,130,190,.55);box-shadow:0 12px 40px rgba(0,0,0,.45);transition:transform .32s cubic-bezier(.32,.72,0,1);font-size:14.5px;max-width:calc(100vw - 24px)}
+#savebar.on{transform:translate(-50%,0)}
+@media (max-width:999px){#savebar{bottom:calc(84px + env(safe-area-inset-bottom));left:12px;right:12px;transform:translateY(160%);justify-content:space-between}#savebar.on{transform:none}#savebar>span{font-size:13.5px}#savebar .s-long{display:none}#savebar>span>span.s-short{display:inline}}
+#savebar .s-short{display:none}
+#savebar .btn{white-space:nowrap}
 .rate{display:flex;gap:6px}.rate button{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--mut);font:inherit;font-weight:600}.rate button.on{background:var(--blu);border-color:var(--blu);color:var(--btntx,#fff)}
 .rdots{display:flex;gap:5px}.rdots span{width:26px;height:8px;border-radius:4px;background:var(--line)}.rdots span.on{background:var(--blu)}
 .rvsec .lbl{margin-bottom:6px}.rvsec .notes{margin-top:0}
@@ -1465,6 +1470,7 @@ async function handleLink(){
 }
 function applyRec(w){
   const k=w.kind+':'+w.id;
+  if((w.kind=='settings'||w.kind=='prefs')&&setEditAt&&w.updated_at&&Date.parse(w.updated_at)<setEditAt-2000)return false;
   if(w.kind=='settings'){if(w.deleted)return false;const d=w.data||{},before=stab(settingsObj());
     if(d.rate!=null)S.rate=d.rate;if(d.taxPct!=null)S.taxPct=d.taxPct;if(d.deductFees!=null)S.deductFees=d.deductFees;if('fx' in d)S.fx=d.fx;if(d.recon)S.recon=d.recon;if(d.goals)S.goals=d.goals;if(d.evAccts)S.evAccts=d.evAccts;if(d.reviews){S.reviews=d.reviews;fixData()}else if(d.goal!=null&&!S.goals)S.goals={pa:{t:d.goal}};
     const after=stab(settingsObj());sy.h[k]=hsh(after);return before!==after}
@@ -2097,6 +2103,8 @@ document.addEventListener('click',e=>{
   else if(a=='snsave'){const e=S.entries.find(v=>v.id==sumEntry);if(!e)return;drClear('sn:'+sumEntry+':');const tx=$('#sn-text').value.trim(),tg=[...document.querySelectorAll('[data-sntag].on')].map(b=>b.dataset.sntag);
     if(!tx&&!tg.length&&!e.notes&&!(e.tags||[]).length){const ta=$('#sn-text');ta.focus();ta.classList.remove('nudge');void ta.offsetWidth;ta.classList.add('nudge');toast('Write a note or pick a tag first.');return}
     e.notes=$('#sn-text').value;e.tags=tg;save();render();if(jctx=='view'){draft=JSON.parse(JSON.stringify(e));view();toast('Saved to your journal.')}else{closeSheet();toast('Saved to your journal.')}}
+  else if(a=='setsave'){setSave()}
+  else if(a=='setdiscard'){setDiscard()}
   else if(a=='wskip'){S.prefs.welcome=Object.assign({},S.prefs.welcome,{done:true});persist();render();toast('Setup hidden. Read from screenshot is always at the top.')}
   else if(a=='drdis'){const nt=g.closest('.drnote'),t=nt&&nt.previousElementSibling;if(t&&t.tagName=='TEXTAREA'){const k=drKey(t.id);if(k){delete DR[k];drPut()}t.value=t.defaultValue;growTA(t)}if(nt)nt.remove()}
   else if(a=='rcancel'){drClear('rev:'+rk(rvk)+':');rvEdit=false;paintRev();stag()}
@@ -2123,15 +2131,38 @@ document.addEventListener('input',e=>{
   if(['f-net','f-micros','f-ntr','f-rate','f-acc'].includes(el.id))calc();
   if(['w-amt','w-fx'].includes(el.id))wcalc();
   if(el.id=='tx-pct'){S.taxPct=n(el.value);save()}
-  if(el.id=='p-name'){S.prefs=S.prefs||{};if(el.value.trim())S.prefs.name=el.value.trim();else delete S.prefs.name;if(matchMedia('(min-width:1000px)').matches)renderNav();save()}
-  if(el.id=='p-accpa'||el.id=='p-acceval'||el.id=='p-accsim'){const v=Math.min(99,parseInt(el.value)||0);if(v>0){S.prefs=S.prefs||{};S.prefs[({'p-accpa':'accPA','p-acceval':'accEval','p-accsim':'accSim'})[el.id]]=v;save()}}
-  if(el.id=='p-rate'){const v=n(el.value);if(v>0){S.rate=v;save()}}
-  if(el.id=='p-tax'){S.taxPct=n(el.value);save()}
+  if(SET_IDS.includes(el.id)){setDirtyCheck();return}
   if(el.dataset.prefc){S.prefs=S.prefs||{};S.prefs[el.dataset.prefc]=el.value;applyPrefs();save();return}
   if(el.id=='rc-m'){rmon=el.value||rmon;$('#rc-v').value=S.recon[rmon]??'';rcalc()}
   if(el.id=='rc-v'){S.recon[rmon]=el.value;save();rcalc()}
 });
 document.addEventListener('change',e=>{if(e.target.id=='pdf-year')pdfYear=e.target.value;if(e.target.dataset&&e.target.dataset.prefc){const y=getSc();render();setSc(y)}if(e.target.id=='tx-pct')render();if(e.target.id=='w-date')doFx()});
+/* ---------- settings: explicit Save changes ---------- */
+const SET_IDS=['p-name','p-accpa','p-acceval','p-accsim','p-rate','p-tax'];
+let setEditAt=+localStorage.getItem('nettedSetEditAt')||0;
+function setCur(){const p=S.prefs||{};return {'p-name':p.name||'','p-accpa':String(p.accPA||1),'p-acceval':String(p.accEval||1),'p-accsim':String(p.accSim||1),'p-rate':String(S.rate),'p-tax':String(S.taxPct)}}
+function setVals(){const o={};SET_IDS.forEach(id=>{const el=document.getElementById(id);if(el)o[id]=el.value});return o}
+function setDirty(){const v=setVals(),c=setCur();return Object.keys(v).some(k=>String(v[k]).trim()!==String(c[k]).trim())}
+const sbar=document.createElement('div');sbar.id='savebar';sbar.innerHTML='<span><span class="s-long">You have unsaved changes</span><span class="s-short">Unsaved changes</span></span><div class="row" style="gap:8px"><button class="btn alt" data-act="setdiscard" style="width:auto;margin:0;padding:9px 16px">Discard</button><button class="btn blue" data-act="setsave" style="width:auto;margin:0;padding:9px 18px">Save changes</button></div>';document.body.appendChild(sbar);
+function setDirtyCheck(){sbar.classList.toggle('on',setDirty())}
+function setSave(){const v=setVals(),bad=[];S.prefs=S.prefs||{};
+  if('p-name' in v){const t=v['p-name'].trim();if(t)S.prefs.name=t;else delete S.prefs.name}
+  [['p-accpa','accPA'],['p-acceval','accEval'],['p-accsim','accSim']].forEach(([id,k])=>{if(!(id in v))return;const x=parseInt(v[id]);if(x>=1&&x<=99)S.prefs[k]=x;else bad.push('Number of accounts must be between 1 and 99.')});
+  if('p-rate' in v){const x=n(v['p-rate']);if(x>0&&x<100)S.rate=+x.toFixed(4);else bad.push('Fee per micro must be more than $0.')}
+  if('p-tax' in v){const x=n(v['p-tax']);if(String(v['p-tax']).trim()!==''&&x>=0&&x<=100)S.taxPct=x;else bad.push('Tax rate must be between 0 and 100.')}
+  if(bad.length){toast(bad[0]);return false}
+  setEditAt=Date.now();try{localStorage.setItem('nettedSetEditAt',setEditAt)}catch(e){}
+  save();if(sess)setTimeout(()=>{try{syncNow()}catch(e){}},50);sbar.classList.remove('on');const y=getSc();render();renderNav();setSc(y);toast('Settings saved.');return true}
+function setDiscard(){sbar.classList.remove('on');const y=getSc();render();setSc(y)}
+// keep what was typed if the screen redraws (for example after a sync) before saving
+{const _r=render;render=function(){const keep=sbar.classList.contains('on')?setVals():null;_r.apply(this,arguments);if(keep){Object.entries(keep).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.value=v});setDirtyCheck()}}}
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target&&SET_IDS.includes(e.target.id)){e.preventDefault();if(setDirty())setSave()}});
+addEventListener('beforeunload',e=>{if(sbar.classList.contains('on')){e.preventDefault();e.returnValue=''}});
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-tab],[data-act="setback"],[data-act="back"],[data-mode]');if(!t||!sbar.classList.contains('on')||!setDirty())return;
+  if(t.dataset.tab&&t.dataset.tab==tab)return;e.preventDefault();e.stopPropagation();
+  const ok=await ask({title:'Save your changes?',body:'You changed some settings but haven\'t saved them yet.',ok:'Save changes',cancel:'Discard'});
+  const q=t.dataset.tab?'[data-tab="'+t.dataset.tab+'"]':t.dataset.mode?'[data-mode="'+t.dataset.mode+'"]':'[data-act="'+t.dataset.act+'"]';
+  if(ok){if(!setSave())return}else setDiscard();setTimeout(()=>{const f=document.querySelector(q)||t;f.click()},0)},true);
 const isImg=f=>f&&/^image\//.test(f.type||'');
 const pasteKey=()=>/Mac|iPhone|iPad/i.test(navigator.platform||navigator.userAgent)?'⌘V':'Ctrl+V';
 function quickScan(fs){fs=[...fs].filter(isImg).slice(0,4);if(!fs.length)return false;if(!sess)return true;if(status=='~'){toast('Still reading the last screenshot…');return true}
