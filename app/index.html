@@ -104,10 +104,16 @@ html.slock,html.slock body{overflow:hidden;overscroll-behavior:none}
 #dropz{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(8,10,14,.72);backdrop-filter:blur(3px);pointer-events:none}#dropz.on{display:flex;animation:fo .15s ease-out}
 .dzb{text-align:center;padding:40px 56px;border:2px dashed var(--blu);border-radius:22px;background:rgba(30,36,46,.9);color:var(--tx)}
 #savebar{position:fixed;left:50%;bottom:22px;transform:translate(-50%,140%);z-index:950;display:flex;align-items:center;gap:18px;padding:10px 10px 10px 18px;border-radius:16px;background:var(--card,#232323);border:1px solid rgba(90,130,190,.55);box-shadow:0 12px 40px rgba(0,0,0,.45);transition:transform .32s cubic-bezier(.32,.72,0,1);font-size:14.5px;max-width:calc(100vw - 24px)}
+#savebar:not(.on){opacity:0;visibility:hidden;pointer-events:none;transition:transform .32s cubic-bezier(.32,.72,0,1),opacity .2s,visibility 0s .32s}
 #savebar.on{transform:translate(-50%,0)}
 @media (max-width:999px){#savebar{bottom:calc(84px + env(safe-area-inset-bottom));left:12px;right:12px;transform:translateY(160%);justify-content:space-between}#savebar.on{transform:none}#savebar>span{font-size:13.5px}#savebar .s-long{display:none}#savebar>span>span.s-short{display:inline}}
 #savebar .s-short{display:none}
 #savebar .btn{white-space:nowrap}
+.fbcard{display:flex;align-items:center;gap:14px;border-color:rgba(90,130,190,.45)}
+.fbic{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:rgba(90,130,190,.16);color:var(--blu);flex:none}
+@media (max-width:999px){.fbcard{flex-wrap:wrap}.fbcard .btn{width:100%!important}}
+#nav .nfb{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;margin-top:6px;border:1px solid rgba(90,130,190,.45);border-radius:12px;background:rgba(90,130,190,.08);color:var(--blu);font:inherit;font-size:14px;font-weight:600;cursor:pointer;text-align:left}#nav .nfb:hover{background:rgba(90,130,190,.16)}
+.fbrow{display:flex;align-items:center;gap:10px;width:100%;margin:16px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:none;color:var(--tx);font:inherit;font-size:13.5px;text-align:left;cursor:pointer}.fbrow svg{color:var(--blu);flex:none}.fbrow b{color:var(--blu)}
 .rate{display:flex;gap:6px}.rate button{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--mut);font:inherit;font-weight:600}.rate button.on{background:var(--blu);border-color:var(--blu);color:var(--btntx,#fff)}
 .rdots{display:flex;gap:5px}.rdots span{width:26px;height:8px;border-radius:4px;background:var(--line)}.rdots span.on{background:var(--blu)}
 .rvsec .lbl{margin-bottom:6px}.rvsec .notes{margin-top:0}
@@ -154,7 +160,7 @@ body.bootin #app,body.bootin .nav{animation:fi .55s ease-out}
 .pst{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}.pst .tile{margin:0}
 .pss>.card,.pss>.lbl{margin-top:14px}
 .dkg2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dkg2 .btn{margin:0}
-.dkbk summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px}.dkbk summary::-webkit-details-marker{display:none}.dkbk summary::after{content:'›';color:var(--mut);font-size:20px;transition:transform .2s}.dkbk[open] summary::after{transform:rotate(90deg)}
+.dkbk summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px}.dkbk summary::-webkit-details-marker{display:none}.dkbk summary::after{content:'›';color:var(--mut);font-size:20px;transition:transform .32s cubic-bezier(.32,.72,0,1)}.dkbk.dopen summary::after{transform:rotate(90deg)}
 .eqw{position:relative}.eqtip{display:none;position:absolute;z-index:2;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 11px;box-shadow:0 6px 18px rgba(0,0,0,.25);white-space:nowrap}
 .trr{display:flex;align-items:center;gap:10px;flex:none}
 .logo{display:block;height:46px;width:auto}.logo-w{display:none}
@@ -239,7 +245,7 @@ body{max-width:none;margin:0;padding:32px 48px 56px 264px;min-height:100vh}
 #app.dk .dk8{grid-template-columns:repeat(8,minmax(0,1fr));gap:10px}#app.dk .dk8 .card,#app.dk .dk8 .tile{margin:0;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:16px}#app.dk .dk8 .tile>div:nth-child(2){font-size:18px!important;font-weight:650}
 .eqw{position:relative}.eqtip{display:none;position:absolute;z-index:2;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 11px;box-shadow:0 6px 18px rgba(0,0,0,.25);white-space:nowrap}
 .dk2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}.dkg2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dkg2 .btn{margin:0}
-.dkbk summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px}.dkbk summary::-webkit-details-marker{display:none}.dkbk summary::after{content:'›';color:var(--mut);font-size:20px;transition:transform .2s}.dkbk[open] summary::after{transform:rotate(90deg)}
+.dkbk summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px}.dkbk summary::-webkit-details-marker{display:none}.dkbk summary::after{content:'›';color:var(--mut);font-size:20px;transition:transform .32s cubic-bezier(.32,.72,0,1)}.dkbk.dopen summary::after{transform:rotate(90deg)}
 .dks{font-size:18px;font-weight:650;margin-top:4px;white-space:nowrap}
 #app.dk .dkcols>div>.card,#app.dk .dkcols>div>.lbl{margin-top:0}#app.dk .dkl,#app.dk .dkr{display:flex;flex-direction:column;gap:14px}#app.dk .dkl>*,#app.dk .dkr>*{margin:0}
 @media (max-width:1400px){#app.dk .dk8{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -407,7 +413,7 @@ let mswPrev=null,mswT=0;
 function modeSwitch(){const m=S.mode||'pa',i=MODES.indexOf(m),p=mswPrev==null?i:mswPrev;
   if(!mswT){mswT=1;requestAnimationFrame(()=>requestAnimationFrame(()=>{document.querySelectorAll('.msw[data-to]').forEach(e=>e.style.setProperty('--i',e.dataset.to));mswPrev=MODES.indexOf(S.mode||'pa');mswT=0}))}
   return `<div class="seg msw" data-m="${m}" data-to="${i}" style="--i:${p}" role="tablist" aria-label="Account type"><span class="mpill" aria-hidden="true"></span>${MODES.map(k=>`<button data-mode="${k}" role="tab" aria-selected="${m==k}" class="${m==k?modeOn(k):''}">${modeName(k)}</button>`).join('')}</div>`}
-function renderNav(){const _dk=matchMedia('(min-width:1000px)').matches;const dk=matchMedia('(min-width:1000px)').matches;$('#nav').innerHTML=(dk?[['home','Today & Journal'],['stats','Stats'],['pay','Payouts & Tax']]:[['home','Today'],['log','Journal'],['stats','Stats'],['pay','Payouts & Tax']]).map(([k,l])=>`<button data-tab="${k}" class="${tab==k?'on':''}">${l}</button>`).join('');if(_dk){const p=S.prefs||{},nm=esc(p.name||(sess&&sess.email)||'Profile');$('#nav').insertAdjacentHTML('afterbegin',`<div class="nmode"><div class="lbl" style="margin:0 2px 6px">Account</div>${modeSwitch()}</div>`);$('#nav').insertAdjacentHTML('beforeend',`<div class="nsp"></div><button class="nprof${tab=='settings'?' on':''}" data-act="settings" aria-label="Profile and settings"><span class="avatar">${avatarHTML()}</span><span class="npt"><b>${nm}</b><small class="syncs">${esc(syncLabel())}</small></span></button>`)}}
+function renderNav(){const _dk=matchMedia('(min-width:1000px)').matches;const dk=matchMedia('(min-width:1000px)').matches;$('#nav').innerHTML=(dk?[['home','Today & Journal'],['stats','Stats'],['pay','Payouts & Tax']]:[['home','Today'],['log','Journal'],['stats','Stats'],['pay','Payouts & Tax']]).map(([k,l])=>`<button data-tab="${k}" class="${tab==k?'on':''}">${l}</button>`).join('');if(_dk){const p=S.prefs||{},nm=esc(p.name||(sess&&sess.email)||'Profile');$('#nav').insertAdjacentHTML('afterbegin',`<div class="nmode"><div class="lbl" style="margin:0 2px 6px">Account</div>${modeSwitch()}</div>`);$('#nav').insertAdjacentHTML('beforeend',`<div class="nsp"></div><button class="nfb" data-act="fbopen">${FB_ICON}<span>Send feedback</span></button><button class="nprof${tab=='settings'?' on':''}" data-act="settings" aria-label="Profile and settings"><span class="avatar">${avatarHTML()}</span><span class="npt"><b>${nm}</b><small class="syncs">${esc(syncLabel())}</small></span></button>`)}}
 function fadeApp(){const a=$('#app');a.classList.remove('fade');void a.offsetWidth;a.classList.add('fade')}
 function deskLayout(){
   const app=$('#app');app.dataset.t=tab;app.classList.toggle('dk',(tab=='home'||tab=='stats'||tab=='pay'||tab=='settings')&&matchMedia('(min-width:1000px)').matches);if(app.classList.contains('dk'))return;
@@ -435,7 +441,7 @@ function render(){
     ${welcomeCard()}<div class="card${evc()}"><div class="lbl">Today, net</div><div class="big dual ${cls(tn)}"><span>${odo('today',money(tn,1))}</span>${fxr()?`<span class="dc">${cm(tn*fxr(),1)} ${HC()}</span>`:''}</div></div>
     ${(()=>{const ws=ymd(monOf(new Date())),we=ymd(new Date(monOf(new Date()).getTime()+6*864e5)),wn=sum(E.filter(e=>e.date>=ws&&e.date<=we),'net'),c=(l,v,k)=>`<div class="card${evc()}"><div class="lbl">${l}</div><div class="mid ${cls(v)}">${odo(k,money(v,1))}</div>${cadLine(v,1,cls(v))}</div>`;return `<div class="grid g3s">${c('This week',wn,'week')}${c('This month',net(ym),'month')}${c('This year',net(y),'year')}</div>`})()}${desk?'':BTNS.replace('class="stack"','class="stack" style="margin:12px 0 0"')}${goalHTML(E)}${fxNote()}
     ${desk?'<div style="height:14px"></div>'+BTNS:''}
-    ${E.length?`<div class="lbl" style="margin:18px 0 6px">Recent</div><div class="card">${(()=>{const ds=[...new Set(E.map(e=>e.date))].slice(0,4);return dayRows(E.filter(e=>ds.includes(e.date)))})()}</div>`:''}`;
+    ${E.length?`<div class="lbl" style="margin:18px 0 6px">Recent</div><div class="card">${(()=>{const ds=[...new Set(E.map(e=>e.date))].slice(0,4);return dayRows(E.filter(e=>ds.includes(e.date)))})()}</div>`:''}${desk?'':`<button class="fbrow" data-act="fbopen">${FB_ICON}<span>Something not working, or an idea? <b>Send feedback</b></span><span style="margin-left:auto;color:var(--mut)">›</span></button>`}`;
   }else if(tab=='log'){h=`${hdr('Journal',1)}<div class="sub">${E.length} logged day${E.length==1?'':'s'}. Tap a date to add or edit.</div>`+calHTML(E)+(()=>{const p=cal.getFullYear()+'-'+pad(cal.getMonth()+1),M=E.filter(e=>e.date.startsWith(p)).sort((a,b)=>b.date.localeCompare(a.date));return `<div class="lbl" style="margin:14px 0 6px">${cal.toLocaleDateString(undefined,{month:'long',year:'numeric'})} logs, newest first</div>`+(M.length?`<div class="card">${dayRows(M)}</div>`:'<div class="empty">No days logged this month.</div>')})();
   }else if(tab=='stats'&&dk){h=deskStats(E)}else if(tab=='stats'){h=phoneStats(E)}else if(false){h=`${hdr('Stats',1)}<div class="sub">${modeName(S.mode)} account · all logged days</div>`+statsHTML(E)+reconHTML();
   }else if(tab=='settings')h=dk?deskSettings():settingsHTML();
@@ -887,6 +893,8 @@ function phoneStats(E){const P=stPeriod(E),L=P.L,X=statsX(L),D=dayNets(L);
   <div class="pss">${barHTML(E,null)}${eqHTML(L,P.lab,360)}${habitsHTML(L)}${consHTML(L)}${hourHTML(L)}${wdayHTML(L)}${symHTML(E,1)}${reconHTML()}</div>`:`<div class="empty">No days logged in this period. Try All time, or log a day first.</div>`}`}
 let wShown=false;
 function wState(){const W=S.prefs&&S.prefs.welcome;if(!W||W.done)return null;const has=S.entries.length>0;return {W,s1:!!W.mode||has,s2:has,s3:S.entries.some(e=>String(e.notes||'').trim())}}
+const FB_ICON='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/><path d="M8.5 10.5h7M8.5 13.5h4.5"/></svg>';
+function fbCard(){return `<div class="card fbcard"><div class="fbic">${FB_ICON}</div><div style="flex:1;min-width:0"><b>Found a bug or have an idea?</b><div class="sub" style="margin:2px 0 0;font-size:13px">Tell us. We read every message and use it to make Netted better.</div></div><button class="btn blue" data-act="fbopen" style="width:auto;margin:0;padding:10px 18px;flex:none">Send feedback</button></div>`}
 function welcomeCard(){try{if(S.prefs&&!S.prefs.welcome&&!S.entries.length&&sy.pulled){S.prefs.welcome={};persist()}}catch(e){}
   const w=wState();if(!w)return '';if(w.s1&&w.s2&&w.s3){w.W.done=true;persist();if(wShown)setTimeout(()=>toast("You're all set up. Nice work!"),300);return ''}
   wShown=true;const dk=matchMedia('(min-width:1000px)').matches,k=[w.s1,w.s2,w.s3].filter(Boolean).length,ck='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
@@ -1609,6 +1617,7 @@ function deskSettings(){
       <div>${lb('Animations · this device')}<div class="seg">${sg('anim','on',an,'On',1)}${sg('anim','off',an,'Off',1)}</div></div>
       <div style="display:flex;align-items:flex-end"><button class="btn alt" style="padding:10px;margin:0" data-act="resetlook">Reset colours and size</button></div></div></div>
   </div><div class="dkr" style="position:static">
+    ${fbCard()}
     <div class="card"><div class="lbl" style="margin-bottom:10px">Live preview</div>
       <div class="card${evc()}" style="margin:0;padding:14px 16px"><div class="lbl">Today, net</div><div class="up" style="font-size:32px;font-weight:650;letter-spacing:-.03em">+$1,234.56</div><div class="row" style="justify-content:flex-start;gap:14px"><b class="up">+$412.70 week</b><b class="dn">−$567.89 worst day</b></div></div>
       <div class="row" style="margin-top:12px;gap:10px;justify-content:flex-start"><button class="btn blue" style="width:auto;padding:9px 16px;flex:none;margin:0" data-act="noop">Button</button><div class="seg mswd" style="flex:none"><button class="on e">Eval</button><button class="on p" style="background:var(--tx);color:var(--bg)">Live</button><button class="on sim">Sim</button></div></div>
@@ -1631,6 +1640,7 @@ function settingsHTML(){
   const sw=(key,def)=>{const cur=p[key],list=COLS[key],cu=cur&&!list.includes(cur);return `<div class="swrow">${list.map(c=>`<button class="swb${cur==c?' on':''}" data-pref="${key}" data-val="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}<label class="swb cust${cu?' on':''}"${cu?` style="background:${cur}"`:''}><input type="color" data-prefc="${key}" value="${cur||def}"></label><button class="chip${cur?'':' on'}" style="margin:0 0 0 4px" data-pref="${key}" data-val="">Default</button></div>`};
   const lb=t=>`<label style="margin-top:14px">${t}</label>`;
   return `<div class="row hdr"><button class="x" data-act="back" style="font-size:26px;padding:0 8px 0 0">‹</button><h1 style="flex:1">Settings</h1></div><div class="sub">Make the app yours</div>
+  ${fbCard()}
   <div class="card"><div class="lbl" style="margin-bottom:12px">Profile</div>
     <div class="row" style="justify-content:flex-start;gap:16px"><div class="avbig">${avatarHTML()}</div>
     <div class="stack" style="margin:0;flex:1"><button class="btn alt" style="padding:10px" data-act="avpick">${p.avatar?'Change photo':'Upload photo'}</button>${p.avatar?'<button class="btn alt" style="padding:10px" data-act="avrm">Remove photo</button>':''}</div></div>
@@ -1650,7 +1660,6 @@ function settingsHTML(){
     ${lb('Tax set-aside rate (%)')}<input id="p-tax" inputmode="decimal" value="${esc(S.taxPct)}">
     ${lb('Home currency')}<select id="p-cur">${Object.entries(CURS).map(([c,v])=>`<option value="${c}"${HC()==c?' selected':''}>${c=='USD'?'US dollar only (no conversion)':c+' · '+v[1]}</option>`).join('')}</select><div class="msg" style="margin:4px 0 0">Your trades stay in US dollars. Pick your own currency to also see amounts converted, and to track payouts and tax in it. Payouts you've already saved keep the rate saved with them.</div></div>
   ${acctCard()}
-  <div class="card"><div class="lbl" style="margin-bottom:6px">Help us improve Netted</div><div class="msg" style="margin:0 0 10px">Found a bug or have an idea? It goes straight to the person building the app.</div><button class="btn blue" data-act="fbopen">Send feedback</button></div>
   <div class="card"><div class="lbl" style="margin-bottom:6px">Account</div>${sess?`<div class="row"><span>Signed in as</span><b style="font-weight:500;font-size:14px">${esc(sess.email||'')}</b></div><div class="msg syncs">${esc(syncLabel())}</div>
     <div class="stack" style="margin:8px 0 0"><button class="btn alt" data-act="syncnow">Sync now</button><button class="btn alt" data-act="chpw">Change password</button><button class="btn alt" data-act="signout" style="color:var(--dn)">Sign out</button></div>
     <div style="text-align:center;margin-top:6px"><button class="glink" data-act="delacct" style="color:var(--mut);font-size:13px">Delete my account</button></div>`:'<div class="msg">Preview mode: sign-in and syncing are off here.</div>'}</div>
@@ -2163,6 +2172,18 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   const ok=await ask({title:'Save your changes?',body:'You changed some settings but haven\'t saved them yet.',ok:'Save changes',cancel:'Discard'});
   const q=t.dataset.tab?'[data-tab="'+t.dataset.tab+'"]':t.dataset.mode?'[data-mode="'+t.dataset.mode+'"]':'[data-act="'+t.dataset.act+'"]';
   if(ok){if(!setSave())return}else setDiscard();setTimeout(()=>{const f=document.querySelector(q)||t;f.click()},0)},true);
+/* smooth open/close for every drop-down (<details>) */
+document.addEventListener('click',e=>{const sm=e.target.closest&&e.target.closest('summary');if(!sm)return;const d=sm.parentElement;if(!d||d.tagName!='DETAILS'||!d.animate)return;
+  if(document.documentElement.classList.contains('noanim')||matchMedia('(prefers-reduced-motion: reduce)').matches){setTimeout(()=>d.classList.toggle('dopen',d.open),0);return}
+  e.preventDefault();const opening=!d.classList.contains('dopen');if(d._a){d._a.cancel();d._a=null}
+  const from=d.offsetHeight;d.open=true;const full=d.offsetHeight;d.open=false;const shut=d.offsetHeight;d.open=true;
+  d.classList.toggle('dopen',opening);d.style.overflow='hidden';
+  const kids=[...d.children].filter(k=>k!==sm);
+  const a=d.animate({height:[from+'px',(opening?full:shut)+'px']},{duration:opening?380:300,easing:'cubic-bezier(.32,.72,0,1)'});d._a=a;
+  kids.forEach(k=>k.animate({opacity:opening?[0,1]:[1,0],transform:opening?['translateY(-6px)','none']:['none','translateY(-4px)']},{duration:opening?320:200,easing:'ease-out',fill:'both'}));
+  if(opening){const r=d.getBoundingClientRect(),over=r.top+full-innerHeight+16;if(over>0)setTimeout(()=>scrollBy({top:Math.min(over,r.top-16),behavior:'smooth'}),60)}
+  a.onfinish=()=>{if(!opening)d.open=false;d.style.overflow='';d._a=null;kids.forEach(k=>k.getAnimations().forEach(x=>x.cancel()))};
+},true);
 const isImg=f=>f&&/^image\//.test(f.type||'');
 const pasteKey=()=>/Mac|iPhone|iPad/i.test(navigator.platform||navigator.userAgent)?'⌘V':'Ctrl+V';
 function quickScan(fs){fs=[...fs].filter(isImg).slice(0,4);if(!fs.length)return false;if(!sess)return true;if(status=='~'){toast('Still reading the last screenshot…');return true}
